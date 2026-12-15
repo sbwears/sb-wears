@@ -1,10 +1,8 @@
 import { useEffect, useState } from "react";
 import UserProfile from "../components/UserProfile";
-import DeliveryAddress from "../components/DeliveryAddress";
 import MyOrders from "../components/MyOrders";
 import { CiPower } from "react-icons/ci";
 import { PiSuitcaseSimpleThin } from "react-icons/pi";
-import { CiLocationOn } from "react-icons/ci";
 import { VscAccount } from "react-icons/vsc";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -40,7 +38,7 @@ function Profile() {
     }
 
     fetchOrders()
-  }, [])
+  }, [navigate, userId])
 
   return (
     <div className="min-h-screen lg:ml-32 p-4 flex flex-col md:flex-row lg:flex-row">

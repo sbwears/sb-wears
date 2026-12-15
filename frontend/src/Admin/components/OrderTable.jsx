@@ -255,7 +255,6 @@ export const OrderTable = ({ searchTerm }) => {
   const [filteredOrders, setFilteredOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [isModalOpen, setModalOpen] = useState(false);
   const [isAdressModalOpen, setAdressModalOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState(null);
 

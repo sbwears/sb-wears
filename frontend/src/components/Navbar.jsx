@@ -254,7 +254,6 @@ const Navbar = () => {
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [isSearchBar, setSearchBar] = useState(false); 
-  const [user, setUser] = useState(null); 
   const [cartCount, setCartCount] = useState(0); // Separate state for cart count
 
   useEffect(() => {
@@ -268,7 +267,6 @@ const Navbar = () => {
           `/api/users/user/${userId}`
         );
         const userData = response.data;
-        setUser(userData);
         setCartCount(userData.cart?.length || 0); // Set initial cart count
         console.log("userData : ", userData);
       } catch (err) {

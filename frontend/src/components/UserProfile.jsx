@@ -242,7 +242,7 @@ export default function UserProfile() {
           lastName: userData.lastName || "",
           email: userData.email || "",
           phoneNumber: userData.phoneNumber || "",
-          dob: userData.dob,
+          dob: formattedDob,
           gender: userData.gender || "Male",
           shippingDetails: userData.shippingDetails || {
             firstName: "",
@@ -272,17 +272,6 @@ export default function UserProfile() {
     setFormData(prev => ({
       ...prev,
       [name]: value
-    }));
-  };
-
-  const handleShippingChange = (e) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      shippingDetails: {
-        ...prev.shippingDetails,
-        [name]: value
-      }
     }));
   };
 

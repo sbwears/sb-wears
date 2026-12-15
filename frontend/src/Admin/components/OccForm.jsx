@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { resolveImageUrl } from "../../utils/imageUrl";
-import Dropdown from "./DropDown";
 import MultiSelect from "./MultiSelect";
 import { CKEditor } from "@ckeditor/ckeditor5-react";
 import ClassicEditor from "@ckeditor/ckeditor5-build-classic";
@@ -28,7 +27,6 @@ export default function OccForm({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [offerPrice, setOfferPrice] = useState(0);
-  const [fabric, setFabric] = useState('');
   // console.log("tags : " , tags)
   // console.log("fabrics : " , fabrics)
   // console.log("fabric : " , fabric)

@@ -314,7 +314,7 @@
 
 // export default Cart;
 import axios from "axios";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { RiDeleteBin6Line } from "react-icons/ri";
 import { useNavigate } from "react-router-dom";
 import { resolveImageUrl } from "../utils/imageUrl";
@@ -325,7 +325,7 @@ const Cart = ({ onCartUpdate }) => {
   const navigate = useNavigate();
   const userId = localStorage.getItem("userId");
 
-  const getCart = async () => {
+  const getCart = useCallback(async () => {
     if (!userId) {
       setLoading(false);
       return;
@@ -339,11 +339,11 @@ const Cart = ({ onCartUpdate }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [userId]);
 
   useEffect(() => {
     getCart();
-  }, []);
+  }, [getCart]);
 
     // Listen for cart updates from other components
   useEffect(() => { 
@@ -354,7 +354,7 @@ const Cart = ({ onCartUpdate }) => {
     return () => {
       window.removeEventListener('cartUpdated', getCart);
     };
-  }, []);
+  }, [getCart]);
 
   const handleAddToCart = async (productId, size) => {
     try {

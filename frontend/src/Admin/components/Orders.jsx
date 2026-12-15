@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { CiSearch } from "react-icons/ci";
-import { BiSpreadsheet } from "react-icons/bi"; 
 import { OrderTable } from "./OrderTable";
 
 export default function Orders() {

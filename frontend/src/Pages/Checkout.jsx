@@ -1,11 +1,10 @@
-import { React, useState, useEffect } from "react";
+import { React, useCallback, useState, useEffect } from "react";
 import { IoIosArrowRoundForward } from "react-icons/io";
 import { FiShoppingCart } from "react-icons/fi";
 import { MdOutlineKeyboardArrowDown, MdOutlineKeyboardArrowRight } from "react-icons/md";
 import { RiDeleteBin6Line } from "react-icons/ri";
 import axios from "axios";
 import { resolveImageUrl } from "../utils/imageUrl";
-import { useNavigate } from "react-router-dom";
 
 const FilterSection = ({ title, isOpen, onToggle, children }) => {
   return (
@@ -29,7 +28,7 @@ const FilterSection = ({ title, isOpen, onToggle, children }) => {
 
 function Checkout() {
   const [component, setComponent] = useState("address");
-  const [couponCode, setCouponCode] = useState("");
+  const couponCode = "";
   const [cartItems, setCartItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -43,12 +42,11 @@ function Checkout() {
     pincode: "",
     country: "India"
   });
-  const [orderSuccess, setOrderSuccess] = useState(false);
+  const orderSuccess = false;
 
   const userId = localStorage.getItem("userId");
-  const navigate = useNavigate();
 
-  const getCart = async () => {
+  const getCart = useCallback(async () => {
     try {
       setLoading(true);
       const res = await axios.get(`/api/users/user/${userId}`);
@@ -59,11 +57,11 @@ function Checkout() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [userId]);
 
   useEffect(() => {
     getCart();
-  }, []);
+  }, [getCart]);
 
   const toggleSection = () => {
     setOpenSections((prev) => !prev);

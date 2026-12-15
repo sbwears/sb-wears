@@ -145,13 +145,8 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 
 export default function Contact() {
-  const [address, setAddress] = useState("");
-  const [mobile, setMobile] = useState("");
-  const [email, setEmail] = useState("");
   const [existingContact, setExistingContact] = useState(null);
-  const [loading, setLoading] = useState(false);
   // const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
 
   const [formData, setFormData] = useState({
     name: "",
@@ -167,29 +162,20 @@ export default function Contact() {
     message: false,
   });
 
-  // Fetch existing contact details
-  const fetchContactDetails = async () => {
-    try {
-      setLoading(true);
-      const response = await axios.get("/api/admin/contact");
-      // console.log("response : " , response)
-      if (response.data) {
-        setExistingContact(response.data);
-        setAddress(response.data.address || "");
-        setMobile(response.data.mobile || "");
-        setEmail(response.data.email || "");
-      }
-    } catch (error) {
-      if (error.response?.status !== 404) {
-        console.error("Error fetching contact details:", error);
-        setError("Failed to fetch contact details");
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
+    const fetchContactDetails = async () => {
+      try {
+        const response = await axios.get("/api/admin/contact");
+        if (response.data) {
+          setExistingContact(response.data);
+        }
+      } catch (error) {
+        if (error.response?.status !== 404) {
+          console.error("Error fetching contact details:", error);
+        }
+      }
+    };
+
     fetchContactDetails();
   }, []);
 

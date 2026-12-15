@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { resolveImageUrl } from "../utils/imageUrl";
@@ -38,7 +38,6 @@ const Filter = ({ productsData, onFilter }) => {
   const [colorOptions, setColorOptions] = useState([]);
   const [categoryOptions, setCategoryOptions] = useState([]);
   const [fabricOptions, setFabricOptions] = useState([]);
-  const [occasionOptions, setOccasionOptions] = useState([]);
 
   const [selectedSizes, setSelectedSizes] = useState([]);
   const [selectedColors, setSelectedColors] = useState([]);
@@ -50,20 +49,18 @@ const Filter = ({ productsData, onFilter }) => {
   useEffect(() => {
     const fetchFilterOptions = async () => {
       try {
-        const [sizes, colors, categories, fabrics, occasions] =
+        const [sizes, colors, categories, fabrics] =
           await Promise.all([
             axios.get("/api/admin/productManagement/size"),
             axios.get("/api/admin/productManagement/color"),
             axios.get("/api/admin/product/category"),
             axios.get("/api/admin/productManagement/fabric"),
-            axios.get("/api/admin/occasion/title"),
           ]);
 
         setSizeOptions(sizes.data || []);
         setColorOptions(colors.data || []);
         setCategoryOptions(categories.data || []);
         setFabricOptions(fabrics.data || []);
-        setOccasionOptions(occasions.data || []);
       } catch (error) {
         console.error("Error fetching filter options:", error);
       }
@@ -148,10 +145,6 @@ const Filter = ({ productsData, onFilter }) => {
 
   const handleFabricSelect = (fabric) => {
     setSelectedFabric(fabric === selectedFabric ? "" : fabric);
-  };
-
-  const handleOccasionSelect = (occasion) => {
-    setSelectedOccasion(occasion === selectedOccasion ? "" : occasion);
   };
 
   return (
@@ -293,7 +286,7 @@ export default function ProductsListing() {
   const location = useLocation();
   const [sortOrder, setSortOrder] = useState("");
 
-  const getProducts = async () => {
+  const getProducts = useCallback(async () => {
     try {
       const res = await axios.get("/api/admin/category/product");
       const res2 = await axios.get("/api/admin/subcategory");
@@ -317,7 +310,7 @@ export default function ProductsListing() {
       if (categoryQuery) {
         allProducts = allProducts.filter(
           // (p) => p.productCategory === categoryQuery
-          (p) => p.subcategory === categoryQuery && p.status == true
+          (p) => p.subcategory === categoryQuery && p.status === true
         );
       }
 
@@ -335,11 +328,11 @@ export default function ProductsListing() {
       setProducts([]);
       setFilteredProducts([]);
     }
-  };
+  }, [location.search, sortOrder]);
 
   useEffect(() => {
     getProducts();
-  }, [location.search, sortOrder]);
+  }, [getProducts]);
 
 
   return (

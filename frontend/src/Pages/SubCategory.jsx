@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios"; 
 import { resolveImageUrl } from "../utils/imageUrl";
@@ -9,14 +9,11 @@ export default function SubCategory() {
     navigate(`/productsList?category=${productId}`)
   };
 
-  const [products, setProducts] = useState([]);
   const [filteredProducts, setFilteredProducts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const location = useLocation();
-  const [sortOrder, setSortOrder] = useState("");
-
-  const getProducts = async () => {
+  const getProducts = useCallback(async () => {
     try {
       setIsLoading(true);
       const res = await axios.get("/api/admin/subcategory");
@@ -44,26 +41,18 @@ export default function SubCategory() {
       }
 
       // Apply sort if present
-      if (sortOrder === "lowToHigh") {
-        allProducts.sort((a, b) => a.offerPrice - b.offerPrice);
-      } else if (sortOrder === "highToLow") {
-        allProducts.sort((a, b) => b.offerPrice - a.offerPrice);
-      }
-
-      setProducts(allProducts);
       setFilteredProducts(allProducts);
     } catch (error) {
       console.error("Error fetching products:", error);
-      setProducts([]);
       setFilteredProducts([]);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [location.search]);
 
   useEffect(() => {
     getProducts();
-  }, [location.search, sortOrder]);
+  }, [getProducts]);
 
   // Skeleton loader component
   const SkeletonLoader = () => (

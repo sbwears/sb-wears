@@ -115,8 +115,6 @@
 // };
 import { React, useState, useEffect } from "react";
 import { CiSearch } from "react-icons/ci";
-import { RiDeleteBin6Line } from "react-icons/ri";
-import { BiSpreadsheet } from "react-icons/bi";
 import axios from "axios";
 import { toast } from "react-toastify";
 
@@ -163,18 +161,6 @@ export default function AbandonedCart() {
     } catch (err) {
       console.error("Error sending reminder:", err);
       toast.error("Failed to send reminder");
-    }
-  };
-
-  const handleDeleteCart = async (userId) => {
-    try {
-      // Implement your delete cart logic here
-      // Example: await axios.delete(`/api/cart/${userId}`);
-      setAbandonedCarts(abandonedCarts.filter((user) => user._id !== userId));
-      toast.success("Cart cleared successfully!");
-    } catch (err) {
-      console.error("Error deleting cart:", err);
-      toast.error("Failed to clear cart");
     }
   };
 

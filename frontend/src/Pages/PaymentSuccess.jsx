@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { FaCheckCircle, FaTimesCircle } from "react-icons/fa";
 import axios from "axios";
@@ -14,7 +14,7 @@ const PaymentSuccess = () => {
   const [paymentStatus, setPaymentStatus] = useState(null);
   const [paymentDetails, setPaymentDetails] = useState(null);
 
-  const checkPaymentStatus = async () => {
+  const checkPaymentStatus = useCallback(async () => {
     try {
       const url = `/api/user/checkPayment/${transactionId}/${userId}`;
       const response = await axios.get(url);
@@ -53,7 +53,7 @@ const PaymentSuccess = () => {
         button: "OK",
       });
     }
-  };
+  }, [navigate, transactionId, userId]);
 
   useEffect(() => {
     if (transactionId && userId) {
@@ -61,7 +61,7 @@ const PaymentSuccess = () => {
     } else {
       navigate("/");
     }
-  }, [transactionId, userId, navigate]);
+  }, [checkPaymentStatus, navigate, transactionId, userId]);
 
   return (
     <div className="flex justify-center items-center min-h-screen bg-gradient-to-r from-blue-100 via-indigo-100 to-purple-100 px-4">

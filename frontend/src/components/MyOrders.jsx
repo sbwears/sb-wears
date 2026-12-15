@@ -1,11 +1,9 @@
 import React, { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import { LuEye } from 'react-icons/lu'
 import InvoiceBill from '../Admin/components/InvoiceBill'
 
 export default function MyOrders() {
-  const navigate = useNavigate()
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -37,11 +35,11 @@ export default function MyOrders() {
         console.log("response : ", response.data.orders)
         const filteredOrders = response?.data?.orders?.filter((order) => order?.user?._id === userId)
         setOrders(filteredOrders)
-        setPagination({
-          ...pagination,
+        setPagination((currentPagination) => ({
+          ...currentPagination,
           total: response.data.total,
           totalPages: response.data.totalPages
-        })
+        }))
       } catch (err) {
         setError(err.response?.data?.error || 'Failed to fetch orders')
       } finally {
@@ -50,7 +48,7 @@ export default function MyOrders() {
     }
 
     fetchOrders()
-  }, [pagination.page, pagination.limit])
+  }, [pagination.page, pagination.limit, userId])
 
   const handlePageChange = (newPage) => {
     if (newPage > 0 && newPage <= pagination.totalPages) {

@@ -85,7 +85,6 @@
 // }
 import { React, useState, useEffect } from "react";
 import { CiSearch } from "react-icons/ci";
-import Switch from "react-switch";
 import { FaArrowUp } from "react-icons/fa6";
 import UpdateStockModal from "./UpdateStockModal";
 import axios from "axios";

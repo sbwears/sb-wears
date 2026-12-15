@@ -40,9 +40,6 @@ function ProductInfo({product}) {
       [section]: !prev[section]
     }))
   }
-  const renderHTML = (htmlString) => {
-    return { __html: htmlString };
-  };
   return ( 
     <div className="max-w sticky top-0 mx-auto  max-h-[calc(400px)] overflow-y-auto">
  
@@ -64,7 +61,7 @@ function ProductInfo({product}) {
         isOpen={openSections.size}
         onToggle={() => toggleSection('size')}
       >
-        <img src={resolveImageUrl(product.sizeChart)} />
+        <img src={resolveImageUrl(product.sizeChart)} alt="Product size chart" />
 </FilterSection>
       {/* <FilterSection
         title="MATERIAL"

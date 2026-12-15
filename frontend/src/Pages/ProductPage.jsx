@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import ProductInfo from "../components/ProductInfo";
 import { useParams } from "react-router-dom";
 import axios from "axios";
@@ -19,7 +19,7 @@ export default function ProductPage() {
     }
   };
 
-  const getProductById = async () => {
+  const getProductById = useCallback(async () => {
     try {
       const res = await axios(
         `/api/admin/category/product/${id}`
@@ -28,11 +28,11 @@ export default function ProductPage() {
     } catch (err) {
       console.error("Error fetching product:", err);
     }
-  };
+  }, [id]);
 
   useEffect(() => {
     getProductById();
-  }, []);
+  }, [getProductById]);
 
   const handleShare = async () => {
     const shareData = {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useState, useEffect } from "react";
 import { RiDeleteBin6Line } from "react-icons/ri";
 import Modal from "./Modal";
 import axios from "axios";
@@ -15,12 +15,7 @@ export default function AddTitle() {
   // Replace with your method of retrieving the JWT token
   const token = localStorage.getItem("adminToken"); // Assuming token is stored in localStorage
 
-  // Fetch titles on component mount
-  useEffect(() => {
-    fetchTitles();
-  }, []);
-
-  const fetchTitles = async () => {
+  const fetchTitles = useCallback(async () => {
     setLoading(true);
     try {
       const response = await axios.get(
@@ -37,7 +32,11 @@ export default function AddTitle() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [token]);
+
+  useEffect(() => {
+    fetchTitles();
+  }, [fetchTitles]);
 
   const openModal = (titleData = null) => {
     if (titleData) {

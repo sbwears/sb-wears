@@ -128,7 +128,6 @@ const UpdateStockModal = ({ isOpen, onClose, product, onStockUpdated }) => {
   const [loading, setLoading] = useState(false);
   const [sizes, setSizes] = useState([]);
   const [stockHistory, setStockHistory] = useState([]);
-  const [currentStock, setCurrentStock] = useState(0);
   console.log("product : ", product);
   console.log("sizes : ", sizes);
   useEffect(() => {
@@ -161,15 +160,6 @@ const UpdateStockModal = ({ isOpen, onClose, product, onStockUpdated }) => {
       fetchStockHistory();
     }
   }, [product]);
-
-  useEffect(() => {
-    if (formData.size && product?.stockBySize) {
-      const sizeStock = product.stockBySize.find(
-        (s) => s.size === formData.size
-      );
-      setCurrentStock(sizeStock ? sizeStock.quantity : 0);
-    }
-  }, [formData.size, product]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;

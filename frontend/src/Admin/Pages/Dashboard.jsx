@@ -343,7 +343,6 @@ import { IoCallOutline } from "react-icons/io5";
 import { RiAccountCircleLine } from "react-icons/ri";
 import { BsCartXFill } from "react-icons/bs";
 import { RiLuggageCartFill } from "react-icons/ri";
-import { MdOutlineAccountBalance } from "react-icons/md";
 import { MdAddShoppingCart } from "react-icons/md";
 import { RiDashboardLine, RiShoppingCart2Line } from "react-icons/ri";
 import { MdOutlineDiscount } from "react-icons/md";
@@ -365,7 +364,7 @@ import AbandonedCart from "../components/AbandonedCart.jsx";
 import Customer from "../components/Customer.jsx";
 import Orders from "../components/Orders.jsx";
 import Transaction from "../components/Transaction.jsx";
-import { Navigate, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { LogOutIcon } from "lucide-react";
 import SubCategory from "../components/SubCategory.jsx";
 
@@ -394,7 +393,7 @@ const DashBoardContents = () => {
       setLoading(true);
 
       // Fetch all required data
-      const [occasionProducts, categoryProducts, users, abandonedCarts] =
+      const [occasionProducts, categoryProducts, users] =
         await Promise.all([
           axios
             .get(`${API_BASE_URL}/admin/occasion/product`)
@@ -405,9 +404,6 @@ const DashBoardContents = () => {
           axios
             .get(`${API_BASE_URL}/admin/getAllusers`)
             .catch(() => ({ data: [] })),
-          axios
-            .get(`${API_BASE_URL}/admin/cart/abandoned`)
-            .catch(() => ({ data: { usersWithAbandonedCarts: [] } })),
         ]);
 
       // Calculate statistics
