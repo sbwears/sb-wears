@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "engines": {
-    "node": "20.x"
+    "node": "26.x"
   },
   "scripts": {
-    "start": "concurrently --names frontend,backend --prefix-colors cyan,green \"npm start --prefix frontend\" \"cd backend && npx --yes node@20 index.js\"",
+    "start": "concurrently --names frontend,backend --prefix-colors cyan,green \"npm start --prefix frontend\" \"cd backend && npx --yes node@26 index.js\"",
     "install:all": "npm install --prefix frontend && npm install --prefix backend",
     "build": "npm run build --prefix frontend"
   },
