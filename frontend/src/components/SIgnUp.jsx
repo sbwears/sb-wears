@@ -90,13 +90,7 @@ const SignUp = () => {
   };
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center bg-cover bg-center relative"
-      style={{
-        backgroundImage: `url('https://images.unsplash.com/photo-1714917712724-2b11167b7c96?q=80&w=2873&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D')`,
-      }}
-    >
-      <div className="absolute inset-0 bg-black bg-opacity-50"></div>
+    <div className="min-h-screen flex items-center justify-center bg-gray-100">
       <div className="relative bg-white bg-opacity-90 p-8 rounded-3xl shadow-2xl max-w-lg w-full">
         <h2 className="text-3xl font-extrabold text-center text-gray-800">
           Create Your Account

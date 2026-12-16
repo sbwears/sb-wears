@@ -95,12 +95,7 @@ const SignIn = () => {
   };
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center bg-cover bg-center relative"
-      style={{
-        backgroundImage: `url('https://images.unsplash.com/photo-1560797001-bfcf85c33a3a?q=80&w=2904&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D')`,
-      }}
-    >
+    <div className="min-h-screen flex items-center justify-center bg-gray-100">
       <div className="bg-white p-6 rounded-lg shadow-lg bg-opacity-90 max-w-md w-full">
         <h2 className="text-2xl font-semibold text-center text-gray-700">
           Sign In

@@ -70,7 +70,6 @@
 
 //   return (
 //     <div className="flex items-center justify-center min-h-screen " style={{
-//       backgroundImage: `url('https://www.libas.in/cdn/shop/files/jashn_795ababa-2b60-4869-baef-3501032bef27.jpg?v=1732852629&width=1080')`
 //     }}>
 //       <div className="w-full max-w-md p-6 bg-white rounded-lg shadow-lg bg-opacity-80">
 //         <h2 className="text-2xl font-semibold text-center text-gray-700">Sign In</h2>
@@ -213,14 +212,7 @@ const Login = () => {
   };
 
   return (
-    <div
-      className="flex items-center justify-center min-h-screen"
-      style={{
-        backgroundImage: `url('https://www.libas.in/cdn/shop/files/jashn_795ababa-2b60-4869-baef-3501032bef27.jpg?v=1732852629&width=1080')`,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-      }}
-    >
+    <div className="flex items-center justify-center min-h-screen bg-gray-100">
       <div className="w-full max-w-md p-6 mx-4 bg-white rounded-lg shadow-lg bg-opacity-80">
         <h2 className="text-2xl font-semibold text-center text-gray-700">
           Admin Sign In

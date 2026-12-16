@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import { RiDeleteBin6Line } from "react-icons/ri";
 import Dropdown from "./DropDown";
 import Modal from "./Modal";
 
@@ -80,108 +79,9 @@ export default function OccasionCategory() {
       </div>
       <div className="bg-white rounded-xl my-5 mx-5 p-8 shadow-lg w-80%  ">
         <p className="text-xl font-bold p-3 pt-0">Previous Categories</p>
-        <div className="flex flex-col gap-5 justify-between">
-          <div className="flex flex-row bg-black justify-between border-b p-4 rounded-lg">
-            <p className="font-black text-white">Image</p>
-            <p className="font-black text-white">Category</p>
-            <p className="font-black text-white">Occasion</p>
-            <p className="font-black text-white mr-3">Action</p>
-          </div>
-          {previousCategories.map((category, index) => (
-            <div
-              className="flex flex-row justify-between border-b p-2"
-              key={index}
-            >
-              <div className="flex flex-col gap-2 items-center justify-center">
-                <img
-                  className="h-32 w-32"
-                  src={category.imageUrl}
-                  alt="bannerImage"
-                />
-              </div>
-
-              <div className="flex flex-col gap-2 items-center justify-center">
-                <p className="text-sm">{category.category}</p>
-              </div>
-              <div className="flex flex-col gap-2 items-center justify-center">
-                <p className="text-sm">{category.occasion}</p>
-              </div>
-              <div className="flex flex-row items-center justify-center gap-8">
-                <button className="cursor-pointer ">
-                  <EditIcon />
-                </button>
-                <button className="pb-1 cursor-pointer ">
-                  <RiDeleteBin6Line className="h-5 w-5" />
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
+        <p>No occasion categories have been added yet.</p>
       </div>
     </div>
-  );
-}
-
-const previousCategories = [
-  {
-    imageUrl:
-      "https://www.libas.in/cdn/shop/files/mehandi_2.jpg?v=1736244584&width=1080",
-    imageLink: "https://www.libas.in/collections/sale?filter.v.availability=1",
-    category: "MEHENDI MAGIC",
-    occasion: "Shop By Occasion",
-    description: "Kurta And Kurtis for Women",
-    title: "Shop By Categories",
-    subTitle: "Discover Your Fashion",
-  },
-  {
-    imageUrl:
-      "	https://www.libas.in/cdn/shop/files/haldi_4.jpg?v=1736244616&width=1080",
-    imageLink: "https://www.libas.in/collections/sale?filter.v.availability=1",
-    category: "HALDI ESSENTIALS",
-    occasion: "Shop By Collections",
-    description: "Kurta And Kurtis for Women",
-    title: "SHOP BY CATEGORIES",
-    subTitle: "Discover Your Fashion",
-  },
-  {
-    imageUrl:
-      "https://www.libas.in/cdn/shop/files/mehandi_2.jpg?v=1736244584&width=1080",
-    imageLink: "https://www.libas.in/collections/sale?filter.v.availability=1",
-    category: "PLUS SIZES",
-    occasion: "Shop By Collections",
-    description: "Kurta And Kurtis for Women",
-    title: "SHOP BY CATEGORIES",
-    subTitle: "Discover Your Fashion",
-  },
-  {
-    imageUrl:
-      "	https://www.libas.in/cdn/shop/files/haldi_4.jpg?v=1736244616&width=1080",
-    imageLink: "https://www.libas.in/collections/sale?filter.v.availability=1",
-    category: "SAREES",
-    occasion: "Shop By Collections",
-    description: "Kurta And Kurtis for Women",
-    title: "SHOP BY CATEGORIES",
-    subTitle: "Discover Your Fashion",
-  },
-];
-
-function EditIcon() {
-  return (
-    <svg
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <path
-        d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
   );
 }
 

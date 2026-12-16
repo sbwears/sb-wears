@@ -84,7 +84,9 @@ export default function OccProduct() {
         />
       </div>
       <div className="bg-white rounded-xl my-5 mx-5 p-8 shadow-lg w-80%  ">
-        <p className="text-xl font-bold p-3 pt-0">Products 345</p>
+        <p className="text-xl font-bold p-3 pt-0">
+          Products {previousProducts.length}
+        </p>
         <div className="flex flex-col gap-5 justify-between">
           <div className="flex flex-row bg-black justify-between border-b p-4 rounded-lg">
             <p className="font-black text-white  ">ID</p>
@@ -96,7 +98,11 @@ export default function OccProduct() {
             <p className="font-black text-white ">Stock</p>
             <p className="font-black text-white ">Action</p>
           </div>
-          {previousProducts.map((product, index) => (
+          {previousProducts.length === 0 ? (
+            <p className="py-4 text-center text-gray-500">
+              No occasion products to display.
+            </p>
+          ) : previousProducts.map((product, index) => (
             <div
               className="flex flex-row justify-between border-b p-2"
               key={index}

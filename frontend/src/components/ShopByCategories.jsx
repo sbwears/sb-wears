@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import { categories } from "../data/dummyData";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { resolveImageUrl } from "../utils/imageUrl";

@@ -105,20 +105,11 @@
 //           </ul>
 //         </TabsContent>
 //         <TabsContent value="Chart">
-//             <img
-//             src="https://bodyandsoul.mu/media/size_chart/menwebcom.jpg"
-//             className="size-72 m-5"
-//             alt="img"
-//             />
 //         </TabsContent>
 //         <TabsContent value="Gallery">
 //             <div className="flex flex-row gap-5 mb-5">
-//                 <img src="https://www.libas.in/cdn/shop/files/R-2.jpg?v=1736393431&width=1080" className="size-60 object-cover" alt="img"/>
-//                 <img src="https://www.libas.in/cdn/shop/files/R-1.jpg?v=1736441350&width=1800" className="size-60 object-cover" alt="img"/>
 //             </div>
 //             <div className="flex flex-row gap-5">
-//                  <img src="https://www.libas.in/cdn/shop/files/R-4.jpg?v=1736441350&width=1800" className="size-60 object-cover" alt="img"/>
-//                 <img src="https://www.libas.in/cdn/shop/files/R-3.jpg?v=1736441350&width=1800" className="size-60 object-cover" alt="img"/>
 //             </div>
 //         </TabsContent>
 //       </Tabs>
@@ -307,11 +298,7 @@ export default function OccViewProduct({ product }) {
                 alt="Size Chart"
               />
             ) : (
-              <img
-                src="https://bodyandsoul.mu/media/size_chart/menwebcom.jpg"
-                className="size-72"
-                alt="Default Size Chart"
-              />
+              <p>No size chart uploaded for this product.</p>
             )}
           </div>
         </TabsContent>
@@ -335,7 +322,7 @@ export default function OccViewProduct({ product }) {
                     {product.images.slice(2).map((img, index) => (
                       <img
                         key={index + 2}
-                        src={`/uploads/${img}`}
+                        src={resolveImageUrl(img)}
                         className="size-60 object-cover rounded"
                         alt={`Product ${index + 3}`}
                       />
@@ -344,32 +331,7 @@ export default function OccViewProduct({ product }) {
                 )}
               </>
             ) : (
-              <>
-                {/* <div className="flex flex-row gap-5">
-                  <img
-                    src="https://www.libas.in/cdn/shop/files/R-2.jpg?v=1736393431&width=1080"
-                    className="size-60 object-cover rounded"
-                    alt="Default Product 1"
-                  />
-                  <img
-                    src="https://www.libas.in/cdn/shop/files/R-1.jpg?v=1736441350&width=1800"
-                    className="size-60 object-cover rounded"
-                    alt="Default Product 2"
-                  />
-                </div>
-                <div className="flex flex-row gap-5">
-                  <img
-                    src="https://www.libas.in/cdn/shop/files/R-4.jpg?v=1736441350&width=1800"
-                    className="size-60 object-cover rounded"
-                    alt="Default Product 3"
-                  />
-                  <img
-                    src="https://www.libas.in/cdn/shop/files/R-3.jpg?v=1736441350&width=1800"
-                    className="size-60 object-cover rounded"
-                    alt="Default Product 4"
-                  />
-                </div> */}
-              </>
+              <p>No product photos uploaded for this product.</p>
             )}
           </div>
         </TabsContent>

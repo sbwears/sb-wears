@@ -1,24 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom"; 
 import axios from "axios";
-import suitsImage from "./Assets/sb_wears.jpg";
-import kurtasImage from "./Assets/cloth2.jpg";
 import { resolveImageUrl } from "../utils/imageUrl";
-
-const fallbackCategories = [
-  {
-    _id: "fallback-suits",
-    Category: "Suits",
-    description: "Suits",
-    image: suitsImage,
-  },
-  {
-    _id: "fallback-kurtas",
-    Category: "Kurtas",
-    description: "Kurtas",
-    image: kurtasImage,
-  },
-];
 
 export default function ShopByOccasions() {
   const navigate = useNavigate();
@@ -28,22 +11,25 @@ export default function ShopByOccasions() {
     navigate(`/subcategory?id=${id}`);
   };
 
-  const [category, setCategory] = useState(fallbackCategories);
-  
-  const getCategory = async () => {
-    try {
-      const res = await axios.get(
-        "/api/admin/product/category"
-      );
-      if (Array.isArray(res.data) && res.data.length > 0) {
-        setCategory(res.data);
-      }
-    } catch (error) {
-      console.log(error);
-    }
-  };
+  const [category, setCategory] = useState([]);
+
   useEffect(() => {
-    getCategory();
+    let isMounted = true;
+
+    axios
+      .get("/api/admin/product/category")
+      .then((response) => {
+        if (isMounted) {
+          setCategory(Array.isArray(response.data) ? response.data : []);
+        }
+      })
+      .catch((error) => {
+        console.error("Failed to load categories:", error);
+      });
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   return (
@@ -54,7 +40,7 @@ export default function ShopByOccasions() {
       </div>
       <div className="container px-4 py-5 mx-auto">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-2">
-          {category.map((occasion) => (
+          {category.filter((occasion) => occasion.image).map((occasion) => (
             <div key={occasion._id || occasion.id} className="mb-6 m-5 ">
               <div className="h-[90%] w-[100%] overflow-hidden">
                 <img
