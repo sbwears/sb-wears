@@ -63,11 +63,6 @@ function ProductInfo({product}) {
       >
         <img src={resolveImageUrl(product.sizeChart)} alt="Product size chart" />
 </FilterSection>
-      {/* <FilterSection
-        title="MATERIAL"
-        isOpen={openSections.material}
-        onToggle={() => toggleSection('material')}
-      /> */}
 
       <FilterSection
         title="SPECIFICATIONS"
@@ -80,17 +75,6 @@ function ProductInfo({product}) {
       />
 
       </FilterSection>
-      {/* <FilterSection
-        title="SELLER INFORMATION"
-        isOpen={openSections.seller}
-        onToggle={() => toggleSection('seller')}
-      >
-      <div
-        className="space-y-2 text-xs"
-        dangerouslySetInnerHTML={{ __html: product?.additionalInfo }}
-      />
-
-      </FilterSection> */}
     </div>
   )
 }

@@ -14,6 +14,7 @@ const {
     getAllContacts,
     updateProductStatus
   } = require("../controllers/User/userController");  
+const { protectAdmin } = require("../middlewares/authMiddleware");
 const subcategoryController = require("../controllers/Admin/productSubcategory.js");
 
 const {
@@ -39,6 +40,7 @@ const {
      AbandonedCart,
      AdminLogin, getCategoryProducts,
      AdminUpdate,
+     AdminChangePassword,
      getOccCategoryProducts,
      getUser,
      deleteBanner,
@@ -70,7 +72,6 @@ const upload = multer({
   },
 });
 
-
 // router.get("/api/users", getUsers);
 // router.post("/api/users", signupUser);
 
@@ -85,11 +86,6 @@ router.delete("/occasion/title/:titleId", deleteTitle);
 router.post("/occasion/category", upload.any(), addOrUpdateOccCategory);
 router.get("/occasion/category", getOccCategory);
 router.delete("/occasion/category/:OccCategoryId", deleteOccCategory);
-
-// router.post("/product/category", upload.any(), addOrUpdateProCategory);
-// router.get("/product/category", getProCategory);
-// router.get("/product/category/single/:id", getProCategoryById);
-// router.delete("/product/category/:ProCategoryId", deleteProCategory);
 
 // routes/category.js
 router.post("/product/category", upload.any(), addOrUpdateProCategory);
@@ -113,12 +109,10 @@ router.get("/productManagement/fabric", getFabric);
 router.put("/productManagement/fabric", updateFabric);
 router.delete("/productManagement/fabric/:id", deleteFabric);
 
-
 router.post("/productManagement/tag", addTag);
 router.get("/productManagement/tag", getTag);
 router.put("/productManagement/tag/:id", updateTag);
 router.delete("/productManagement/tag/:id", deleteTag);
-
 
 router.post("/occasion/product", upload.any(), addOrUpdateOccasionProduct);
 router.get("/occasion/product", getAllProductsFromAllOccasionCategories);
@@ -158,6 +152,7 @@ router.get("/cart/abandoned" , AbandonedCart)
 
 router.post("/login", AdminLogin)
 router.post("/update", AdminUpdate)
+router.post("/change-password", protectAdmin, AdminChangePassword)
 router.post("/details", AdminDetails)
 
 // router.get("titles/category/:categoryId" , getCategoryProducts)

@@ -1,29 +1,17 @@
-// const transactionModel = require("../../Modal/User/phonepayModel");
 const axios = require("axios");
-const crypto = require('crypto');
-
-// const MERCHANT_ID = "M22IJ7E10A8LQ";
-// const SECRET_KEY = "323bd89f-a6c5-402f-a659-043df2b7b3c9";  
-// const PHONEPE_API_URL = "https://api.phonepe.com/apis/hermes/pg/v1/pay"; 
-// const CALLBACK_URL = "https://sbwears.com";  
-
 const transactionModel = require("../../models/PhonepeModel");
+const { requireEnv } = require("../../config/env");
 
-const {
-  StandardCheckoutClient,
-  Env,
-  StandardCheckoutPayRequest,
-  MetaInfo,
-  CreateSdkOrderRequest
-} = require("pg-sdk-node");
+const { StandardCheckoutClient, Env, CreateSdkOrderRequest } = require("pg-sdk-node");
 
-// const clientId = "M22IJ7E10A8LQ";
-const clientId = "SU2507161930264407071571";
-const clientSecret = "7c7a1bd9-bba1-4e67-9764-45172e2e4100";
-const clientVersion = 1;
-const env = Env.PRODUCTION;
-// const env = Env.SANDBOX;
-// const CALLBACK_URL = "https://sbwears.com/update/paymentstatus/:id";
+const clientId = requireEnv("PHONEPE_CLIENT_ID");
+const clientSecret = requireEnv("PHONEPE_CLIENT_SECRET");
+const clientVersion = Number(process.env.PHONEPE_CLIENT_VERSION || 1);
+const env =
+  (process.env.PHONEPE_ENV || "PRODUCTION").toUpperCase() === "SANDBOX"
+    ? Env.SANDBOX
+    : Env.PRODUCTION;
+const siteUrl = (process.env.SITE_URL || "https://sbwears.com").replace(/\/$/, "");
 
 const client = StandardCheckoutClient.getInstance(
   clientId,
@@ -55,8 +43,7 @@ class Transaction {
 
       const merchantOrderId = data._id.toString(); // Use DB _id as unique order ID
 
-      const redirectUrl = `https://sbwears.com/PaymentSuccess?transactionId=${data._id}&userID=${userId}`;
-      // const redirectUrl = `https://sbwears.com/`;
+      const redirectUrl = `${siteUrl}/PaymentSuccess?transactionId=${data._id}&userID=${userId}`;
 
       // Build the payment request
       const paymentRequest = CreateSdkOrderRequest.StandardCheckoutBuilder()
@@ -67,7 +54,6 @@ class Transaction {
 
       // Send payment request to PhonePe
       const response = await client.pay(paymentRequest);
-      console.log("response", response)
       const checkoutUrl = response.redirectUrl;
 
 
@@ -84,76 +70,6 @@ class Transaction {
     } catch (error) {
       console.error("Payment Error:", error);
       return res.status(500).json({ error: "Payment processing failed" });
-    }
-  }
-
-  async addPaymentMobile(req, res) {
-    let transaction; // Declare transaction here to fix the ReferenceError
-
-    try {
-      // Validate input
-      const { userId, username, Mobile, orderId, amount } = req.body;
-      if (!userId || !username || !Mobile || !amount) {
-        return res.status(400).json({ error: "Missing required fields" });
-      }
-
-      // Create transaction record
-      transaction = await transactionModel.create({
-        userId,
-        username,
-        Mobile,
-        orderId: orderId || `ORD_${Date.now()}`,
-        amount,
-        status: 'INITIATED'
-      })
-
-      // Prepare payment payload
-      const paymentPayload = {
-        merchantId: "M22IJ7E10A8LQ",
-        merchantTransactionId: transaction._id.toString(),
-        merchantUserId: userId,
-        amount: amount * 100, // Convert to paise
-        redirectUrl: `https://sbwears.com/PaymentSuccess?transactionId=${transaction._id}&userID=${userId}`,
-
-
-        callbackUrl: "https://sbwears.com/api/user/checkPayment/" + transaction._id + "/" + userId,
-
-        mobileNumber: Mobile,
-        paymentInstrument: {
-          type: "PAY_PAGE"
-        }
-      };
-
-      // Generate signature
-      const base64Payload = Buffer.from(JSON.stringify(paymentPayload)).toString('base64');
-      const stringToHash = base64Payload + '/pg/v1/pay' + clientSecret;
-      const sha256Hash = crypto.createHash('sha256').update(stringToHash).digest('hex')+'###' + 1;
-      const signature = sha256Hash + '###' + clientSecret;
-
-      res.status(200).json({
-        success: true,
-        data: {
-          transactionBody: base64Payload,
-          checksum: sha256Hash,
-          transactionId: transaction._id,
-        },
-      });
-
-    } catch (error) {
-      console.error("Payment Error:", error.message);
-
-      // Update transaction status if it was created
-      if (transaction) {
-        await transactionModel.findByIdAndUpdate(transaction._id, {
-          status: 'FAILED',
-          error: error.response?.data?.message || error.message
-        });
-      }
-
-      return res.status(500).json({
-        error: "Payment processing error",
-        details: error.response?.data || error.message
-      });
     }
   }
 
@@ -240,76 +156,6 @@ class Transaction {
       return res.status(200).json({ success: data });
     } catch (error) {
       console.log(error)
-    }
-  }
-
-  async makepayment(req, res) {
-    let {
-      amount,
-      merchantTransactionId,
-      merchantUserId,
-      redirectUrl,
-      callbackUrl,
-      mobileNumber,
-    } = req.body;
-
-    function generateSignature(payload, saltKey, saltIndex) {
-      const encodedPayload = Buffer.from(payload).toString("base64");
-      const concatenatedString = encodedPayload + "/pg/v1/pay" + saltKey;
-      const hashedValue = crypto
-        .createHash("sha256")
-        .update(concatenatedString)
-        .digest("hex");
-
-      const signature = hashedValue + "###" + saltIndex;
-      return signature;
-    }
-
-    const paymentDetails = {
-      merchantId: MERCHANT_ID,
-      merchantTransactionId: merchantTransactionId,
-      merchantUserId: merchantUserId,
-      amount: amount,
-      redirectUrl: CALLBACK_URL,
-      redirectMode: "POST",
-      callbackUrl: callbackUrl,
-      mobileNumber: mobileNumber,
-      paymentInstrument: {
-        type: "PAY_PAGE",
-      },
-    };
-
-    const payload = JSON.stringify(paymentDetails);
-    let objJsonB64 = Buffer.from(payload).toString("base64");
-    const saltKey = SECRET_KEY; //test key
-    const saltIndex = 1;
-    const signature = generateSignature(payload, saltKey, saltIndex);
-
-    try {
-      const response = await axios.post(
-        "https://api.phonepe.com/apis/hermes/pg/v1/pay",
-
-        // "https://api-preprod.phonepe.com/apis/pg-sandbox/pg/v1/pay",
-        {
-          request: objJsonB64,
-        },
-        {
-          headers: {
-            "X-VERIFY": signature,
-          },
-        }
-      );
-
-      //   console.log(
-      //     "Payment Response:",
-      //     response.data,
-      //     response.data?.data.instrumentResponse?.redirectInfo?.url
-      //   );
-      return res.status(200).json({
-        url: response.data?.data.instrumentResponse?.redirectInfo,
-      });
-    } catch (error) {
-      console.error("Payment Error:", error);
     }
   }
 

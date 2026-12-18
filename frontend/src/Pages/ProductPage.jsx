@@ -3,6 +3,15 @@ import ProductInfo from "../components/ProductInfo";
 import { useParams } from "react-router-dom";
 import axios from "axios";
 import { resolveImageUrl } from "../utils/imageUrl";
+import { FaHeart, FaRegHeart } from "react-icons/fa";
+import AlsoLike from "../components/AlsoLike";
+import RecentlyViewed from "../components/RecentlyViewed";
+import {
+  getWishlist,
+  recordRecentlyViewed,
+  toggleWishlist,
+  useShopStorage,
+} from "../utils/shopStorage";
 
 export default function ProductPage() {
   const [product, setProduct] = useState(null);
@@ -11,6 +20,8 @@ export default function ProductPage() {
   const [imagesLoaded, setImagesLoaded] = useState(0);
 
   const { id } = useParams();
+  const wishlist = useShopStorage(getWishlist);
+  const isWishlisted = wishlist.some((item) => item._id === id);
 
   const handleSizeClick = (size) => {
     const stockInfo = product.stockBySize.find(item => item.size === size);
@@ -31,8 +42,24 @@ export default function ProductPage() {
   }, [id]);
 
   useEffect(() => {
+    // Reset per-product state when moving between product pages.
+    setProduct(null);
+    setSelectedSize(null);
+    setImagesLoaded(0);
+    setImageLoading(true);
+    window.scrollTo(0, 0);
     getProductById();
   }, [getProductById]);
+
+  useEffect(() => {
+    if (product && imagesLoaded >= (product.images?.length || 0)) {
+      setImageLoading(false);
+    }
+  }, [product, imagesLoaded]);
+
+  useEffect(() => {
+    if (product) recordRecentlyViewed(product);
+  }, [product]);
 
   const handleShare = async () => {
     const shareData = {
@@ -57,12 +84,8 @@ export default function ProductPage() {
     }
   };
 
-  const handleImageLoad = () => {
-    setImagesLoaded(prev => prev + 1);
-    if (imagesLoaded + 1 >= product.images.length) {
-      setImageLoading(false);
-    }
-  };
+  // Counts loaded (or failed) images; the effect above hides the skeleton when all are done.
+  const handleImageLoad = () => setImagesLoaded((prev) => prev + 1);
 
   if (!product)
     return (
@@ -130,6 +153,7 @@ export default function ProductPage() {
                 alt={`product-${index + 1}`}
                 loading="lazy"
                 onLoad={handleImageLoad}
+                onError={handleImageLoad}
                 style={imageLoading ? { display: 'none' } : {}}
               />
             ))}
@@ -258,6 +282,15 @@ export default function ProductPage() {
               {!selectedSize ? "SELECT SIZE" : "ADD TO CART"}
             </button>
 
+            <button
+              className="flex items-center justify-center w-full gap-2 py-3 mb-4 font-medium tracking-wider border rounded-md text-buttonColor border-buttonColor hover:bg-buttonColor hover:text-white transition-all duration-300"
+              onClick={() => toggleWishlist(product)}
+              aria-pressed={isWishlisted}
+            >
+              {isWishlisted ? <FaHeart className="text-red-500" /> : <FaRegHeart />}
+              {isWishlisted ? "WISHLISTED" : "ADD TO WISHLIST"}
+            </button>
+
             {/* Share Button */}
             <button
               className="w-full py-3 mb-6 font-medium tracking-wider text-buttonColor border border-buttonColor rounded-md hover:bg-buttonColor hover:text-white transition-all duration-300"
@@ -308,7 +341,10 @@ export default function ProductPage() {
         </div>
       </div>
 
-      <div className="container px-4 mx-auto"></div>
+      <div className="container px-4 pb-10 mx-auto">
+        <AlsoLike product={product} />
+        <RecentlyViewed excludeId={product._id} />
+      </div>
     </>
   );
 }

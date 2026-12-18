@@ -2,9 +2,7 @@ const transactionController=require("../controllers/User/Phonepecontroller");
 const express=require('express');
 const router=express.Router();
 
-router.post("/addpaymentphonepay",transactionController.addPaymentPhone);
-// router.post("/addpaymentmobile",transactionController.addPaymentMobile);
-router.post("/makepayment",transactionController.makepayment);
+router.post("/addpaymentphonepay", transactionController.addPaymentPhone);
 router.put("/updateStatuspayment/:id",transactionController.updateStatuspayment);
 router.get("/getallpayment",transactionController.getallpayment);
 router.post("/payment-callback",transactionController.paymentcallback);

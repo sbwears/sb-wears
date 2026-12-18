@@ -51,9 +51,6 @@ const Footer = () => {
               <li>
                 <button className="text-darkblush text-xs ">Kurtas</button>
               </li>
-              {/* <li>
-                <button className="text-darkblush text-xs ">Libas Art</button>
-              </li> */}
             </ul>
           </div>
 
@@ -104,10 +101,6 @@ const Footer = () => {
                 class="h-5 w-8 mr-2"
               />
             </form>
-
-            {/* <div ">
-             
-             </div> */}
 
             <h1 className="text-lg text-darkblush mt-6">Secure Payment</h1>
             <div className="flex flex-row mt-3 ">

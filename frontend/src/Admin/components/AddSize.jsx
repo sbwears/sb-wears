@@ -16,20 +16,7 @@ export default function AddSize() {
     fetchSizes();
   }, []);
 
-  // const fetchSizes = async () => {
-  //   try {
-  //     setLoading(true);
-  //     const response = await axios.get("/api/admin/productManagement/size");
-
   //     setSizes(response.data);
-
-  //     setLoading(false);
-  //   } catch (error) {
-  //     console.error("Error fetching sizes:", error);
-  //     setLoading(false);
-  //     alert("Failed to fetch sizes");
-  //   }
-  // };
 
   const fetchSizes = async () => {
     try {

@@ -39,13 +39,6 @@ function Menu() {
 
   return (
     <div className="max-w-xs sticky top-0 ml-8    max-h-[calc(100 -16 px)] overflow-y-auto">
-      {/* <div className="border-b border-gray-200">
-        <button
-          className="w-full py-4  flex justify-between items-center text-left"
-         >
-          <span className="text-sm tracking-widest  font-medium">SALE</span>
-         </button> 
-      </div> */}
 
       <FilterSection
         title="TOP DISCOUNT"
@@ -89,15 +82,6 @@ function Menu() {
         </div>
         </FilterSection>
   
-        {/* <div className="border-b border-gray-200">
-        <button
-          className="w-full py-4  flex justify-between items-center text-left"
-          
-        >
-          <span className="text-sm tracking-widest  font-medium"></span>
-           
-        </button> 
-      </div> */}
       <div className="border-b border-gray-200">
         <button
           className="w-full py-4  flex justify-between items-center text-left"

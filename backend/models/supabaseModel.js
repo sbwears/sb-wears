@@ -113,6 +113,7 @@ const modelConfigs = {
     table: "admins",
     fields: {
       socialMedia: "social_media",
+      passwordHash: "password_hash",
       createdAt: "created_at",
       updatedAt: "updated_at",
     },
@@ -197,6 +198,7 @@ const toRow = (modelName, document) => {
 
   delete row._id;
   delete row.__v;
+  delete row._modelName; // internal marker set by Document, not a column
 
   Object.entries(fields).forEach(([field, column]) => {
     if (field in row) {

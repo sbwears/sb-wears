@@ -1,45 +1,54 @@
 import React from "react";
-import { Products } from "../data/dummyData";
-import { useNavigate } from "react-router-dom";
-export default function RecentlyViewed() {
-    const navigate = useNavigate();
-    const handleClick = (productId)=>{ 
-      localStorage.setItem('selectedProductId', productId);
-      navigate(`/product`);
-      window.location.reload();
-    } 
-  return (
-    <>
-      <div className="flex flex-col justify-center items-center mt-6 mb-10 ">
-        <h2 className=" text-2xl">Recently Viewed</h2> 
-      </div>
-        <div className="flex  flex-row overflow-scroll scrollbar-hide">
-          {Products.map((product) => ( 
-            <div  className="mb-6 mr-2 hover:cursor-pointer min-h-80 min-w-80" 
-              key={product.id}
-              onClick={()=>handleClick(product.id)} 
+import ProductCard from "./ProductCard";
+import ProductList from "./ProductList";
+import {
+  clearRecentlyViewed,
+  getRecentlyViewed,
+  useShopStorage,
+} from "../utils/shopStorage";
+
+// Products this browser opened recently.
+// layout="strip": horizontal row for product pages (hidden when empty).
+// layout="grid": full section for the account page.
+export default function RecentlyViewed({ excludeId, layout = "strip" }) {
+  const items = useShopStorage(getRecentlyViewed).filter(
+    (item) => item._id !== excludeId
+  );
+
+  if (layout === "grid") {
+    return (
+      <div className="p-5 bg-white">
+        <div className="flex items-center justify-between mb-5">
+          <h2 className="text-xl font-semibold">Recently Viewed</h2>
+          {items.length > 0 && (
+            <button
+              type="button"
+              className="text-sm text-gray-600 underline"
+              onClick={clearRecentlyViewed}
             >
-              <img className=" object-cover object-center" src={product.imageUrl} alt="img" />
-               <p className="text-xs pl-2 pt-2 text-gray-900">
-                {product.description.length > 39
-                  ? `${product.description.substring(0, 39)}...`
-                  : product.description}
-              </p>
-              <div className="flex flex-row">
-                <p className="text-xs pl-2 pt-2 line-through text-gray-900">
-                  {product.price}
-                </p>
-                <p className="text-xs pl-2 pt-2 text-gray-900">
-                  {product.priceAfterDiscount}{" "}
-                </p>
-                <p className="text-xs pl-2 pt-2 text-red-400  ">
-                  {product.discount} off
-                </p>
-              </div>
-              <p className="text-xs pl-2 pt-2 text-gray-900">{product.size}</p>
-            </div>
-          ))}
+              Clear history
+            </button>
+          )}
         </div>
-    </>
+        {items.length === 0 ? (
+          <p className="text-gray-600">No recently viewed products yet.</p>
+        ) : (
+          <ProductList products={items} />
+        )}
+      </div>
+    );
+  }
+
+  if (items.length === 0) return null;
+
+  return (
+    <section className="mt-16">
+      <h2 className="mb-6 text-2xl text-center">Recently Viewed</h2>
+      <div className="flex flex-row gap-3 pb-2 overflow-x-auto">
+        {items.map((item) => (
+          <ProductCard key={item._id} product={item} className="flex-none w-56" />
+        ))}
+      </div>
+    </section>
   );
 }

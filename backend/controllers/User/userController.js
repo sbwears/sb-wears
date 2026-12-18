@@ -8,81 +8,9 @@ const
 
 } = require("../../models/userModel");   
 
-const {Admin } = require("../../models/adminModel")
-
-const jwt = require("jsonwebtoken");
-const HARD_CODED_OTP = "1234";
-require("dotenv").config();
-const multer = require("multer");
+const { Admin, toPublicAdmin } = require("../../models/adminModel");
+const { signToken } = require("../../utils/jwt");
 const { deleteImage } = require("../../utils/imageStorage");
-// const cors = require("cors");
-// app.use(cors());
-// app.use(express.json());
-
-// Configure Multer Storage
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, "uploads/");
-  },
-  filename: (req, file, cb) => {
-    cb(null, `${Date.now()}-${file.originalname}`);
-  },
-});
-
-const upload = multer({ storage });
-
-// const reqOTP = async (req, res) => {
-//   const { phoneNumber } = req.body;
-//   if (!phoneNumber) return res.status(400).json({ error: "Phone number is required" });
-
-//   try {
-//     let user = await User.findOne({ phoneNumber });
-
-//     // If user doesn't exist, create a new one
-//     if (!user) {
-//       user = new User({ phoneNumber });
-//     }
-
-//     // Assign hardcoded OTP
-//     user.otp = HARD_CODED_OTP;
-//     user.otpExpires = new Date(Date.now() + 5 * 60 * 1000); // Valid for 5 minutes
-//     await user.save();
-
-//     res.status(200).json({ message: `OTP sent successfully`, otp: HARD_CODED_OTP }); // OTP visible for testing
-//   } catch (error) {
-//     console.error("Error in OTP request:", error);
-//     res.status(500).json({ error: "Server error" });
-//   }
-// } 
- 
-// const verifyOTP =  async (req, res) => {
-//   const { phoneNumber, otp } = req.body;
-//   if (!phoneNumber || !otp) return res.status(400).json({ error: "Phone number and OTP are required" });
-
-//   try {
-//     const user = await User.findOne({ phoneNumber });
-//     if (!user) return res.status(400).json({ error: "User not found" });
-
-//     // Check if OTP is correct
-//     if (otp !== HARD_CODED_OTP) {
-//       return res.status(400).json({ error: "Invalid OTP" });
-//     }
-
-//     // Generate JWT Token
-//     const token = jwt.sign({ userId: user._id, phoneNumber }, process.env.JWT_SECRET, { expiresIn: "7d" });
-
-//     // Clear OTP after successful login
-//     user.otp = '1234';
-//     user.email = undefined,
-//     user.otpExpires = Date.now();
-//     await user.save();
-
-//     res.status(200).json({ message: "Login successful", token, user });
-//   } catch (error) {
-//     console.error("Error in OTP verification:", error);
-//     res.status(500).json({ error: "Server error" });
-//   }
-// }
 
 const generateOTP = () => {
   return Math.floor(1000 + Math.random() * 9000).toString(); // Generates 4-digit OTP
@@ -139,12 +67,7 @@ const verifyOTP = async (req, res) => {
     }
 
     // Generate JWT Token (valid for 7 days)
-    const token = jwt.sign(
-      { userId: user._id, phoneNumber }, 
-      // process.env.JWT_SECRET, 
-      "SBWEARS&PARNETS@789",
-      { expiresIn: "7d" }
-    );
+    const token = await signToken({ userId: user._id, phoneNumber });
 
     // Instead of setting to undefined, set to empty/null values
     user.otp = null;
@@ -162,18 +85,7 @@ const verifyOTP = async (req, res) => {
   }
 };
 
-// const updateUser = async (req, res) => {
-//   try { 
-//       const {userId} = req.query; 
-//       const {updatedData} = req.body;   
-
 //       const updatedUser = await User.findByIdAndUpdate(userId, updatedData, { new: true });
-
-//       return res.status(200).json({ message: "User details updated", user: updatedUser });
-//   } catch (error) {
-//       return res.status(500).json({ message: "Server error", error: error.message });
-//   }
-// }
 
 const updateUser = async (req, res) => {
   try { 
@@ -244,16 +156,13 @@ const AdminDetails = async (req, res) => {
       return res.status(404).json({ error: "Admin not found" });
     }
 
-    return res.status(200).json({ message: "Admin details retrieved successfully", admin });
+    return res.status(200).json({ message: "Admin details retrieved successfully", admin: toPublicAdmin(admin) });
 
   } catch (error) {
     console.error("Error fetching admin details:", error);
     return res.status(500).json({ error: "Internal server error" });
   }
 };
-
-
-
 
 const getAllProductsFromAllOccasionCategories = async (req, res) => {
   try {
@@ -326,9 +235,6 @@ const getProductByID = async (req, res) => {
     return res.status(500).json({ error: "Error fetching product", message: error.message });
   }
 };
-
-
-
 
 const deleteProduct = async (req, res) => {
   const { id } = req.params;
@@ -448,28 +354,7 @@ const RemoveFromCart = async (req, res) => {
   }
 };
     
-// const AddToCart = async (req, res) => {
-//   const { userId, productId, size, quantity = 1 } = req.body;
-//   console.log("Received IDs - User:", userId, "Product:", productId); // Add this line
 
-//   try {
-//     const user = await User.findById(userId);
-//     const product = await categoryProduct.findById(productId); 
-
-//     if (!user) {
-//       console.log("User not found with ID:", userId);
-//       return res.status(404).json({ error: "User not found" });
-//     }
-//     if (!product) {
-//       console.log("Product not found with ID:", productId);
-//       return res.status(404).json({ error: "Product not found" });
-//     }
-//     // ... rest of your code
-//   } catch (error) {
-//     console.log("Add to cart error:", error);
-//     return res.status(500).json({ error: "Internal Server Error" });
-//   }
-// };
 const createContactUs = async (req, res) => {
   try {
     const contact = new ContactUs(req.body);
@@ -535,12 +420,4 @@ module.exports =
   AddToCart,RemoveFromCart,getProductByID,
   updateProductStatus
 };
-
-
-
-
-
-
-
-
 

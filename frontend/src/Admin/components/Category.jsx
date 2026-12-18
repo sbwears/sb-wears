@@ -72,41 +72,8 @@ export default function Category() {
     fetchCategories();
   }, []);
 
-  // Handle edit function
-  // const handleEdit = async (category) => {
-  //   console.log("category : " , category)
-  //   try {
-  //     setIsEditing(true);
-  //     setCurrentCategoryId(category._id);
-  //     setModalOpen(true);
-
-  //     // Set initial values from the category passed in
-  //     setFormData({
-  //       category: category.Category || "",
-  //       coupon: ""
-  //     });
-  //     setDescription(category.Description || "");
-  //     handleSubmit()
-  //     // Fetch the complete category data for any additional fields
-  //     const response = await axios.get(
-  //       // `/api/admin/product/category/single/${currentCategoryId}`
-  //       `/api/admin/product/category/single/68545410bfba00afea85fa22`
-  //     );
-
   //     const categoryData = response.data
 
-  //     if (categoryData) {
-  //       setFormData({
-  //         category: categoryData.Category || category.Category || "",
-  //         coupon: ""
-  //       });
-  //       setDescription(categoryData.Description || category.Description || "");
-  //     }
-  //   } catch (error) {
-  //     console.error("Error fetching category details:", error);
-  //     setError(error.response?.data?.error || "Failed to load category details");
-  //   }
-  // };
   const handleEdit = async (category) => {
     setIsEditing(true);
     setCurrentCategoryId(category._id);
@@ -120,73 +87,10 @@ export default function Category() {
     setError(null);
   };
 
-  // Handle form submission
-  // const handleSubmit = async (e) => {
-  //   e?.preventDefault();
-
-  //   try {
-  //     setLoading(true);
-  //     setError(null);
-
   //     const formDataToSend = new FormData();
-
-  //     // Only append fields that are being updated
-  //     if (selectedFile) {
-  //       formDataToSend.append("image", selectedFile);
-  //     }
-  //     if (formData.category) {
-  //       formDataToSend.append("Category", formData.category);
-  //     }
-  //     if (description) {
-  //       formDataToSend.append("Description", description);
-  //     }
 
   //     let response;
 
-  //     if (isEditing && currentCategoryId) {
-  //       formDataToSend.append("CategoryId", currentCategoryId);
-  //       response = await axios.post(
-  //         `/api/admin/product/category/${currentCategoryId}`,
-  //         formDataToSend,
-  //         {
-  //           headers: {
-  //             "Content-Type": "multipart/form-data",
-  //           },
-  //         }
-  //       );
-  //     } else {
-  //       // Validation for new category
-  //       if (!selectedFile || !formData.category || !description) {
-  //         throw new Error("Image, Category and Description are required for new category");
-  //       }
-
-  //       response = await axios.post(
-  //         "/api/admin/product/category",
-  //         formDataToSend,
-  //         {
-  //           headers: {
-  //             "Content-Type": "multipart/form-data",
-  //           },
-  //         }
-  //       );
-  //     }
-
-  //     if (response.data?.message) {
-  //       alert(response.data.message);
-  //       fetchCategories();
-  //       closeModal();
-  //     }
-  //   } catch (error) {
-  //     console.error("Error submitting category:", error);
-  //     setError(
-  //       error.response?.data?.error ||
-  //       error.message ||
-  //       "Error processing category"
-  //     );
-  //   } finally {
-  //     setLoading(false);
-  //   }
-  // };
   const handleSubmit = async (e) => {
     e?.preventDefault();
 

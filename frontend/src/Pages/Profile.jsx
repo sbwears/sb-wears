@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
 import UserProfile from "../components/UserProfile";
 import MyOrders from "../components/MyOrders";
+import WishList from "../components/WishList";
+import RecentlyViewed from "../components/RecentlyViewed";
+import { CiHeart } from "react-icons/ci";
+import { MdHistory } from "react-icons/md";
+import { getWishlist, useShopStorage } from "../utils/shopStorage";
 import { CiPower } from "react-icons/ci";
 import { PiSuitcaseSimpleThin } from "react-icons/pi";
 import { VscAccount } from "react-icons/vsc";
@@ -10,6 +15,7 @@ import axios from "axios";
 function Profile() {
   const [activeSection, setActiveSection] = useState("profile");
   const [count, setCount] = useState(0);
+  const wishlistCount = useShopStorage(getWishlist).length;
 
   const handleSectionChange = (section) => {
     setActiveSection(section);
@@ -23,17 +29,10 @@ function Profile() {
     const fetchOrders = async () => {
       try {
         const response = await axios.get(`/api/orders/getAllOrders`)
-        console.log("response : " , response.data.orders)
         const filteredOrders = response?.data?.orders?.filter((order)=> order?.user?._id === userId)
         setCount(filteredOrders?.length)
-        // setPagination({
-        //   ...pagination,
-        //   total: response.data.total,
-        //   totalPages: response.data.totalPages
-        // })
       } catch (err) {
         console.error("Error fetching the orders : " , err)
-        // setError(err.response?.data?.error || 'Failed to fetch orders')
       } 
     }
 
@@ -49,16 +48,22 @@ function Profile() {
             text="My Profile"
             onClick={() => handleSectionChange("profile")}
           />
-          {/* <MenuItem
-            icon={<CiLocationOn className="w-6 h-6" />}
-            text="Delivery Address"
-            onClick={() => handleSectionChange("address")}
-          /> */}
           <MenuItem
             icon={<PiSuitcaseSimpleThin className="w-6 h-6" />}
             text="My Orders"
             badge={count}
             onClick={() => handleSectionChange("orders")}
+          />
+          <MenuItem
+            icon={<CiHeart className="w-6 h-6" />}
+            text="My Wishlist"
+            badge={wishlistCount}
+            onClick={() => handleSectionChange("wishlist")}
+          />
+          <MenuItem
+            icon={<MdHistory className="w-6 h-6" />}
+            text="Recently Viewed"
+            onClick={() => handleSectionChange("recent")}
           />
           <MenuItem
             icon={
@@ -77,8 +82,9 @@ function Profile() {
 
       <div className="flex-1">
         {activeSection === "profile" && <UserProfile />}
-        {/* {activeSection === "address" && <DeliveryAddress />} */}
         {activeSection === "orders" && <MyOrders />}
+        {activeSection === "wishlist" && <WishList />}
+        {activeSection === "recent" && <RecentlyViewed layout="grid" />}
       </div>
     </div>
   );
@@ -94,7 +100,7 @@ function MenuItem({ icon, text, badge, onClick }) {
         <span>{icon}</span>
         <span className="text-gray-800">{text}</span>
       </div>
-      {badge && (
+      {badge > 0 && (
         <span className="bg-white/80 px-2 py-1 rounded-full text-sm">
           {badge}
         </span>

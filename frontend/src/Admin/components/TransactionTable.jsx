@@ -105,26 +105,8 @@ export const TransactionTable = () => {
                   {transaction.amount}
                 </td>
                 <td className="border-b border-gray-300 px-4 py-2">
-                  {/* <LuEye
-                    className="w-5 h-5 cursor-pointer"
-                    onClick={openAdressModal}
-                  /> */}
                   {transaction.status}
                 </td>
-                {/* <td className="border-b border-gray-300 px-4 py-5">
-                  {transaction.amount}
-                </td> */}
-                {/* <td className="border-b border-gray-300 px-4 py-5">
-                  {transaction.status}
-                </td>
-                <td className="border-b border-gray-300 px-4 py-2">
-                  <button
-                    className="bg-black text-white py-2 px-4 rounded-lg text-xs"
-                    onClick={openModal}
-                  >
-                    Message
-                  </button>
-                </td> */}
               </tr>
             ))}
           </tbody>
