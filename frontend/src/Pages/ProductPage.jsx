@@ -121,7 +121,6 @@ export default function ProductPage() {
         getProductById()
       }
     } catch (error) {
-      console.log("Detailed error:", error.response?.data || error.message);
       alert(error.response?.data?.error || "Failed to add to cart");
     }
   };

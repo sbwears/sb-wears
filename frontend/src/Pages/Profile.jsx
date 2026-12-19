@@ -25,12 +25,12 @@ function Profile() {
     useEffect(() => {
       if (!userId){
         navigate('/')
+        return
       }
     const fetchOrders = async () => {
       try {
-        const response = await axios.get(`/api/orders/getAllOrders`)
-        const filteredOrders = response?.data?.orders?.filter((order)=> order?.user?._id === userId)
-        setCount(filteredOrders?.length)
+        const response = await axios.get(`/api/orders/user/${userId}?limit=1`)
+        setCount(response.data.total || 0)
       } catch (err) {
         console.error("Error fetching the orders : " , err)
       } 

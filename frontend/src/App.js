@@ -1,8 +1,10 @@
+import { useEffect } from "react";
 import {
   BrowserRouter as Router,
   Routes,
   Route,
   useLocation,
+  useNavigationType,
   Navigate,
 } from "react-router-dom";
 import Navbar from "./components/Navbar.jsx";
@@ -20,11 +22,17 @@ import SubCategory from "./Pages/SubCategory.jsx";
 import PaymentSuccess from "./Pages/PaymentSuccess.jsx";
 
 // Pages that show the shared Navbar above their content.
-// (Home has its own header; product pages add the Navbar in their route.)
+// (Home and product pages add the Navbar themselves.)
 const NAVBAR_PATHS = ["/contact", "/productsList", "/subcategory", "/account", "/trackorder"];
 
 function Layout({ children }) {
   const location = useLocation();
+  const navigationType = useNavigationType();
+
+  // Start new pages at the top; going back keeps the earlier scroll position.
+  useEffect(() => {
+    if (navigationType !== "POP") window.scrollTo(0, 0);
+  }, [location.pathname, navigationType]);
 
   return (
     <>

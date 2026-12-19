@@ -69,11 +69,10 @@ export default function DiscountBanner() {
     formDataToSend.append("couponCode", formData.couponCode);
 
     try {
-      let response;
       if (isEditMode && formData.bannerId) {
         // Update existing banner
         formDataToSend.append("bannerId", formData.bannerId);
-        response = await axios.post(
+        await axios.post(
           `/api/admin/banner?bannerId=${formData.bannerId}`,
           formDataToSend,
           {
@@ -82,7 +81,7 @@ export default function DiscountBanner() {
         );
       } else {
         // Create new banner
-        response = await axios.post(
+        await axios.post(
           "/api/admin/banner",
           formDataToSend,
           {
@@ -91,7 +90,6 @@ export default function DiscountBanner() {
         );
       }
 
-      console.log("Response:", response.data);
       fetchBanners(); // Refresh the banner list
       closeModal();
       resetForm();

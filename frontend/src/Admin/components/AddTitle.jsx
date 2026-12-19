@@ -75,7 +75,7 @@ export default function AddTitle() {
 
     try {
       const response = await axios.post(
-        "/api/admin//occasion/title",
+        "/api/admin/occasion/title",
         payload,
         {
           headers: {
@@ -105,7 +105,7 @@ export default function AddTitle() {
     setLoading(true);
     try {
       await axios.delete(
-        `/api/admin//occasion/title/${titleId}`,
+        `/api/admin/occasion/title/${titleId}`,
         {
           headers: {
             Authorization: `Bearer ${token}`,

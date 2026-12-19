@@ -76,7 +76,6 @@ export default function UserProfile() {
 
         const response = await axios.get(`/api/users/user/${userId}`); 
         const userData = response.data;
-        console.log("userData : " , userData)
         // Format date for display
         let formattedDob = { day: "", month: "", year: "" };
         if (userData.dob) {
@@ -158,14 +157,13 @@ export default function UserProfile() {
       };
       // if(formData.dob.day )
 
-      const res = await axios.post("/api/users/update/user", {
+      await axios.post("/api/users/update/user", {
         userId,
         ...updateData
       });
 
       setIsEditing(false);
       toast.success("Profile Updated Successfully")
-      console.log("res : " , res)
       // Optionally show success message
     } catch (err) {
       setError(err.message);

@@ -68,8 +68,7 @@ export const OrderTable = ({ searchTerm }) => {
   const fetchOrders = async () => {
     try {
       setLoading(true);
-      const response = await axios.get("/api/orders/getAllOrders");
-      console.log("response data : " , response.data)
+      const response = await axios.get("/api/orders/getAllOrders?limit=1000");
       if (response.data.success) {
         setOrders(response.data.orders);
         setFilteredOrders(response.data.orders);

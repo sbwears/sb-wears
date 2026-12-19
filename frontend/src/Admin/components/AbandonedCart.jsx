@@ -61,7 +61,6 @@ export default function AbandonedCart() {
       user._id?.toLowerCase().includes(searchLower)
     );
   });
-  console.log("filteredCarts. : ", filteredCarts);
   if (loading) {
     return (
       <div className="flex justify-center items-center h-screen">

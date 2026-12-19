@@ -24,7 +24,6 @@ export default function AddSize() {
       const response = await axios.get(
         "/api/admin/productManagement/size"
       );
-      console.log(response, "response from fetchSizes");
       setSizes(response.data);
       setLoading(false);
     } catch (error) {

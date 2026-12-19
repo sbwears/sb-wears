@@ -78,7 +78,6 @@ const Filter = ({ productsData, onFilter }) => {
 
     const filteredProducts = productsData.filter((product) => {
       // Size filter
-      console.log("product : " , product)
       if (selectedSizes.length > 0 && product.availableSizes) {
         const hasSize = selectedSizes.some((size) =>
           product?.availableSizes?.includes(size)
@@ -282,16 +281,14 @@ export default function ProductsListing() {
 
   const [products, setProducts] = useState([]);
   const [filteredProducts, setFilteredProducts] = useState([]);
-  console.log("filteredProducts : " , filteredProducts)
   const location = useLocation();
   const [sortOrder, setSortOrder] = useState("");
 
   const getProducts = useCallback(async () => {
     try {
       const res = await axios.get("/api/admin/category/product");
-      const res2 = await axios.get("/api/admin/subcategory");
-      let allProducts = res.data.products || [];
-      console.log("re2 : " , res2)
+      // Products hidden by the admin are never listed
+      let allProducts = (res.data.products || []).filter((p) => p.status !== false);
       // Get search and category params
       const searchParams = new URLSearchParams(location.search);
       const searchQuery = searchParams.get("search")?.toLowerCase();
@@ -305,12 +302,10 @@ export default function ProductsListing() {
             p.description?.toLowerCase().includes(searchQuery)
         );
       }
-      console.log("allProducts : " , allProducts)
       // Filter by category ID
       if (categoryQuery) {
         allProducts = allProducts.filter(
-          // (p) => p.productCategory === categoryQuery
-          (p) => p.subcategory === categoryQuery && p.status === true
+          (p) => p.subcategory === categoryQuery
         );
       }
 

@@ -24,7 +24,6 @@ const FilterSection = ({ title, isOpen, onToggle, children }) => {
  
  
 function ProductInfo({product}) {
-  console.log("product 123: " , product)
   const [openSections, setOpenSections] = useState({
     description: false,
     style: false,

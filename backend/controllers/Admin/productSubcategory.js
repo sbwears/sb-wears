@@ -13,10 +13,8 @@ const { uploadImage, deleteImage } = require("../../utils/imageStorage");
 // CREATE Subcategory
 const createSubcategory = async (req, res) => {
   try {
-    const { name, description, image, parentCategory } = req.body;
-    console.log("req.body : " , req.body)
+    const { name, description, parentCategory } = req.body;
     const category = await ProCategory.findById(parentCategory);
-    console.log("category : " , category)
     if (!category) {
       return res.status(404).json({ error: "Parent category not found" });
     }
@@ -33,10 +31,6 @@ const createSubcategory = async (req, res) => {
     });
 
     const savedSubcategory = await subcategory.save();
-
-    // Push subcategory to parent category
-    category.subcategories.push(savedSubcategory._id);
-    await category.save();
 
     res.status(201).json(savedSubcategory);
   } catch (err) {
@@ -72,13 +66,17 @@ const getSubcategoryById = async (req, res) => {
 
 // UPDATE Subcategory
 const updateSubcategory = async (req, res) => {
-  console.log("Yes update subcategory : " , req.body)
   try {
     const existingSubcategory = await ProductSubcategory.findById(req.params.id);
     if (!existingSubcategory) {
       return res.status(404).json({ error: "Subcategory not found" });
     }
-    const updateFields = { ...req.body };
+    const { name, description, parentCategory } = req.body;
+    const updateFields = {
+      ...(name && { name }),
+      ...(description !== undefined && { description }),
+      ...(parentCategory && { parentCategory }),
+    };
     if (req.files?.length > 0) {
       updateFields.image = await uploadImage(req.files[0], "category");
       await deleteImage(existingSubcategory.image);
@@ -101,13 +99,8 @@ const deleteSubcategory = async (req, res) => {
     const subcategory = await ProductSubcategory.findById(req.params.id);
     if (!subcategory) return res.status(404).json({ error: "Subcategory not found" });
 
-    // Remove from parent category
-    await ProCategory.findByIdAndUpdate(subcategory.parentCategory, {
-      $pull: { subcategories: subcategory._id }
-    });
-
-    await deleteImage(subcategory.image);
     await ProductSubcategory.findByIdAndDelete(req.params.id);
+    await deleteImage(subcategory.image);
     res.status(200).json({ message: "Subcategory deleted successfully" });
   } catch (err) {
     res.status(500).json({ error: "Error deleting subcategory" });

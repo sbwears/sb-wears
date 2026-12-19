@@ -8,7 +8,6 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 
 const UpdateStockModal = ({ isOpen, onClose, product, onStockUpdated }) => {
-  console.log("product , ", product);
   const [formData, setFormData] = useState({
     size: "",
     stockName: "",
@@ -16,24 +15,9 @@ const UpdateStockModal = ({ isOpen, onClose, product, onStockUpdated }) => {
   });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
-  const [sizes, setSizes] = useState([]);
   const [stockHistory, setStockHistory] = useState([]);
-  console.log("product : ", product);
-  console.log("sizes : ", sizes);
   useEffect(() => {
     if (product) {
-      // Fetch available sizes
-      const fetchSizes = async () => {
-        try {
-          const response = await axios.get(
-            "/api/admin/productManagement/size"
-          );
-          console.log("response : ", response);
-          setSizes(response.data);
-        } catch (err) {
-          console.error("Failed to fetch sizes:", err);
-        }
-      };
       // Fetch stock history
       const fetchStockHistory = async () => {
         try {
@@ -46,7 +30,6 @@ const UpdateStockModal = ({ isOpen, onClose, product, onStockUpdated }) => {
         }
       };
 
-      fetchSizes();
       fetchStockHistory();
     }
   }, [product]);
@@ -96,7 +79,6 @@ const UpdateStockModal = ({ isOpen, onClose, product, onStockUpdated }) => {
   };
 
   if (!isOpen) return null;
-  console.log("product : " , product)
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-white rounded-lg shadow-lg w-11/12 md:w-2/3 max-w-4xl p-6 max-h-[90vh] overflow-y-auto">
@@ -176,7 +158,6 @@ const UpdateStockModal = ({ isOpen, onClose, product, onStockUpdated }) => {
                 } rounded-lg focus:outline-none focus:ring focus:ring-gray-200`}
               >
                 <option value="">Select Size</option>
-                {/* {sizes?.filter(size => product?.availableSizes?.includes(size))?.map(size => ( */}
                 {product?.availableSizes?.map((size) => (
                   <option key={size} value={size}>
                     {size}

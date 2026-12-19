@@ -3,7 +3,6 @@ import { useDropzone } from "react-dropzone";
 
 const FileImport = ({name , icon}) => {
   const onDrop = (acceptedFiles) => {
-    console.log("Files uploaded:", acceptedFiles);
     // alert(`You selected: ${acceptedFiles.map((file) => file.name).join(", ")}`);
   };
 

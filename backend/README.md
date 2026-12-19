@@ -26,6 +26,21 @@ Admin passwords are stored as bcrypt hashes in `admins.password_hash`.
 
 Admins can then change their password from the dashboard (Change Password).
 
+## Google login
+
+Customers sign in with Google or, if they already have an account, with their
+phone number. Both sessions last 50 days. To turn Google login on:
+
+1. Once, run [sql/2026-12-19_google_login.sql](sql/2026-12-19_google_login.sql)
+   in the Supabase SQL editor.
+2. In the Google Cloud console, create an OAuth client of type "Web application".
+   Under "Authorized JavaScript origins" add `https://sbwears.com`, plus
+   `http://localhost` and `http://localhost:3000` for development.
+3. Set its client ID as `GOOGLE_CLIENT_ID`. No client secret is needed.
+
+Until `GOOGLE_CLIENT_ID` is set, the Google button is hidden and new customers
+can sign up with a phone number.
+
 ## Scripts
 
 | Command | Purpose |

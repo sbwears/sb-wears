@@ -59,7 +59,6 @@ export default function Stock() {
       product.category.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  console.log("filteredProducts : ", filteredProducts);
 
   return (
     <div className="flex flex-col w-full overflow-x-auto">

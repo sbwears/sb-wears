@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
 import { CiLock } from "react-icons/ci";
 
 const MIN_PASSWORD_LENGTH = 8;
@@ -8,7 +7,6 @@ const EMPTY_FORM = { currentPassword: "", newPassword: "", confirmPassword: "" }
 
 // Lets the signed-in admin change their own password (POST /api/admin/change-password).
 export default function ChangePassword() {
-  const navigate = useNavigate();
   const email = localStorage.getItem("adminEmail");
   const [form, setForm] = useState(EMPTY_FORM);
   const [status, setStatus] = useState({ type: "", message: "" });
@@ -42,11 +40,6 @@ export default function ChangePassword() {
         {
           currentPassword: form.currentPassword,
           newPassword: form.newPassword,
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("adminToken")}`,
-          },
         }
       );
       setForm(EMPTY_FORM);
@@ -54,12 +47,6 @@ export default function ChangePassword() {
     } catch (error) {
       const message =
         error.response?.data?.error || error.response?.data?.message;
-      // A 401 without an error body means the login token itself was rejected.
-      if (error.response?.status === 401 && !error.response?.data?.error) {
-        localStorage.removeItem("adminToken");
-        navigate("/admin/login");
-        return;
-      }
       setStatus({
         type: "error",
         message: message || "Could not update the password. Please try again.",

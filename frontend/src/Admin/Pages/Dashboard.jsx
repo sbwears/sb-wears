@@ -412,7 +412,6 @@ export default function Dashboard() {
           config.data = data;
         }
       }
-      console.log("config : " , config)
       const response = await axios(config);
       return response.data;
     } catch (err) {
@@ -452,7 +451,7 @@ export default function Dashboard() {
         dataKey = "productCategories";
         break;
       case "SubCategory":
-        endpoint = "/admin/product/subcategory";
+        endpoint = "/admin/subcategory";
         dataKey = "productSubCategories";
         break;
       case "Addsize":

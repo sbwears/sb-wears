@@ -1,188 +1,183 @@
-
-
-//     fetchUserData();
-//   }, []);
-
-//             {isLoginOpen && <Login />}
-
-// export default Navbar;
-import React, { useEffect, useState } from "react";
-import { FiShoppingCart } from "react-icons/fi"; 
-import { IoClose } from "react-icons/io5";
-import { MdAccountCircle } from "react-icons/md"; 
-import { CiSearch } from "react-icons/ci"; 
-import logo from "../components/Assets/logo.png";
-import Menu from "./Menu";
-import Cart from "./Cart";
-import Login from "./Login";  
-import { useNavigate } from "react-router-dom";  
+import React, { useCallback, useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { FiShoppingCart } from "react-icons/fi";
+import { IoArrowBack, IoCallOutline, IoClose } from "react-icons/io5";
+import { MdAccountCircle } from "react-icons/md";
+import { CiSearch } from "react-icons/ci";
 import axios from "axios";
+import logo from "./Assets/logo.png";
+import Cart from "./Cart";
+import Login from "./Login";
 
-const Navbar = () => {
+// Pages that show a back arrow in place of the search button.
+const BACK_ARROW_PATHS = ["/account"];
+
+// Site header. Phones: logo in the left corner with search beside it.
+// Larger screens: search on the left and the logo in the centre.
+// `sticky` keeps it in view while the page scrolls.
+const Navbar = ({ sticky = false }) => {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [isCartOpen, setIsCartOpen] = useState(false);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
-  const [isSearchBar, setSearchBar] = useState(false); 
-  const [cartCount, setCartCount] = useState(0); // Separate state for cart count
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [cartCount, setCartCount] = useState(0);
 
-  useEffect(() => {
-    const fetchUserData = async () => {
-      try {
-        const userId = localStorage.getItem("userId"); 
-        if (!userId) {
-          return;
-        }
-        const response = await axios.get(
-          `/api/users/user/${userId}`
-        );
-        const userData = response.data;
-        setCartCount(userData.cart?.length || 0); // Set initial cart count
-        console.log("userData : ", userData);
-      } catch (err) {
-        console.error(err.message);
-      }
-    };
+  const isLoggedIn = Boolean(localStorage.getItem("userToken"));
+  const showBackArrow = BACK_ARROW_PATHS.includes(location.pathname);
 
-    fetchUserData();
-  }, []);
-
-  // Listen for cart updates from other components
-  useEffect(() => {
-    const handleCartUpdate = () => {
-      const userId = localStorage.getItem("userId");
-      if (userId) {
-        axios.get(`/api/users/user/${userId}`)
-          .then(response => {
-            setCartCount(response.data.cart?.length || 0);
-          })
-          .catch(err => console.error("Error fetching updated cart:", err));
-      }
-    };
-
-    // Add event listener for custom cart update events
-    window.addEventListener('cartUpdated', handleCartUpdate);
-    
-    return () => {
-      window.removeEventListener('cartUpdated', handleCartUpdate);
-    };
-  }, []);
-
-  const toggleCart = () => {
-    setIsCartOpen((prev) => !prev);
-    setIsMenuOpen(false);
-    setIsAccountOpen(false);
-    setIsLoginOpen(false);
-  };
-
-  const toggleMenu = () => {
-    setIsMenuOpen((prev) => !prev);
-    setIsCartOpen(false);
-    setIsAccountOpen(false);
-    setIsLoginOpen(false);
-  };
-
-  const toggleAccount = () => {
-    setIsAccountOpen((prev) => !prev);
-    setIsMenuOpen(false);
-    setIsCartOpen(false);
-    setIsLoginOpen(false);
-  };
-
-  const toggleLogin = () => {
-    setIsLoginOpen((prev) => !prev);
-    setIsMenuOpen(false);
-    setIsCartOpen(false);
-    setIsAccountOpen(false);
-  };
-  
-  const openSearch = () => {
-    setSearchBar(true);
-  }; 
-  
-  const [search, setSearch] = useState("");  
-  const navigate = useNavigate(); 
-
-  const handleSearch = (e) => {
-    e.preventDefault(); 
-    if (search.trim()) {
-      setSearch('')
-      navigate(`/productsList?search=${search}`);
+  const updateCartCount = useCallback(async () => {
+    const userId = localStorage.getItem("userId");
+    if (!userId) return;
+    try {
+      const response = await axios.get(`/api/users/user/${userId}`);
+      setCartCount(response.data.cart?.length || 0);
+    } catch (error) {
+      console.error("Error fetching cart:", error);
     }
+  }, []);
+
+  useEffect(() => {
+    updateCartCount();
+    window.addEventListener("cartUpdated", updateCartCount);
+    return () => window.removeEventListener("cartUpdated", updateCartCount);
+  }, [updateCartCount]);
+
+  const closeAll = () => {
+    setIsCartOpen(false);
+    setIsAccountOpen(false);
+    setIsLoginOpen(false);
+    setIsSearchOpen(false);
   };
-  
-  const userToken = localStorage.getItem("userToken");
-  
+
+  // Close whatever was open when the page changes.
+  useEffect(closeAll, [location.pathname, location.search]);
+
+  const toggle = (isOpen, setOpen) => () => {
+    closeAll();
+    setOpen(!isOpen);
+  };
+
+  const goBack = () => {
+    const cameFromThisSite =
+      location.key !== "default" ||
+      document.referrer.startsWith(window.location.origin);
+    // Opened directly (a bookmark or new tab): there is no page to return to.
+    if (cameFromThisSite) navigate(-1);
+    else navigate("/");
+  };
+
+  const handleSearch = (event) => {
+    event.preventDefault();
+    const query = search.trim();
+    if (!query) return;
+    setSearch("");
+    setIsSearchOpen(false);
+    navigate(`/productsList?search=${encodeURIComponent(query)}`);
+  };
+
+  const iconButton = "flex items-center p-2 text-black md:p-0";
+
   return (
-    <div>
-      <nav className="top-0 left-0 w-full shadow-sm bg-white">
-        <div
-          className={`flex justify-between items-center py-4 lg:py-6 md:py-6 w-full px-5 lg:px-14 md:14 
-        ${isSearchBar ? "mb-10" : ""}
-          `}
-        >
-          <div className="flex items-center gap-5 lg:mr-32 md:32"> 
-            <p className="cursor-pointer ">
-              <CiSearch className="h-5 w-5" onClick={openSearch} />
-            </p>
-            {isSearchBar && (
-              <div className="absolute justify-between bg-white  lg:px-6 px-2 left-0 lg:left-52 top-0 w-full lg:w-4/6 rounded-lg md:mt-28 lg:mt-28 mt-20 flex flex-row border ">
-                <div className="flex flex-row w-1/2 items-center gap-2">
-                  <CiSearch className="h-5 w-5" />
-                  <form onSubmit={handleSearch}>
-                    <input
-                      className="focus:outline-none w-full py-3"
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      placeholder="Search..."
-                    />
-                  </form>
-                </div>
-                <button
-                  className="text-xl font-bold text-gray-700 hover:text-gray-900"
-                  onClick={() => setSearchBar(false)}
-                >
-                  <IoClose className="text-gray-500" />
-                </button>
-              </div>
-            )} 
-          </div>
-          <div className="flex flex-col justify-center items-center">
-            <a href="/" className="flex flex-row justify-center items-center">
-              <img className="size-16 mr-4" src={logo} alt="logo" />
-              <p className="font-serif">SB WEARS</p>
-            </a>
-          </div>
-          <div className="flex  relative  items-center gap-4 lg:gap-8 md:gap-8">
-            {userToken ? (
+    <>
+      <nav
+        className={`z-[45] w-full bg-white shadow-sm ${
+          sticky ? "sticky top-0" : "relative"
+        }`}
+      >
+        <div className="flex items-center py-1 pl-1 pr-2 md:grid md:grid-cols-[1fr_auto_1fr] md:px-14 md:py-6">
+          <div className={showBackArrow ? "" : "order-2 md:order-none"}>
+            {showBackArrow ? (
               <button
                 type="button"
-                className="text-black"
-                aria-label="Open account menu"
-                onClick={toggleAccount}
+                className={iconButton}
+                aria-label="Go back"
+                onClick={goBack}
               >
-                <MdAccountCircle className="text-black h-6 w-6" />
+                <IoArrowBack className="w-6 h-6" />
               </button>
             ) : (
               <button
                 type="button"
-                className="font-medium text-black"
-                onClick={toggleLogin}
+                className={`${iconButton} gap-1`}
+                aria-label="Search"
+                aria-expanded={isSearchOpen}
+                onClick={toggle(isSearchOpen, setIsSearchOpen)}
               >
-                Login
+                <CiSearch className="w-6 h-6 md:w-5 md:h-5" />
+                <span className="hidden font-light tracking-wide md:inline text-tiny">
+                  SEARCH
+                </span>
+              </button>
+            )}
+          </div>
+
+          <Link
+            to="/"
+            className={`flex items-center ${showBackArrow ? "" : "order-1 md:order-none"}`}
+          >
+            <img className="mr-1 size-12 md:size-16 md:mr-4" src={logo} alt="" />
+            <span className="font-serif whitespace-nowrap">SB WEARS</span>
+          </Link>
+
+          <div className="relative flex items-center justify-end order-3 ml-auto md:order-none md:ml-0 md:gap-8 text-tiny">
+            <Link to="/contact" className={iconButton} aria-label="Contact us">
+              <IoCallOutline className="w-6 h-6 md:hidden" />
+              <span className="hidden tracking-wide md:inline">CONTACT US</span>
+            </Link>
+
+            {isLoggedIn ? (
+              <button
+                type="button"
+                className={iconButton}
+                aria-label="Open account menu"
+                aria-expanded={isAccountOpen}
+                onClick={toggle(isAccountOpen, setIsAccountOpen)}
+              >
+                <MdAccountCircle className="w-6 h-6" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                className={iconButton}
+                aria-label="Login"
+                onClick={toggle(isLoginOpen, setIsLoginOpen)}
+              >
+                <MdAccountCircle className="w-6 h-6 md:hidden" />
+                <span className="hidden tracking-wide md:inline">LOGIN</span>
               </button>
             )}
 
-            {isAccountOpen && userToken && (
-              <div className="absolute top-full right-0 mt-2 bg-white shadow-lg border rounded-md z-50 w-48">
+            {isLoggedIn && (
+              <button
+                type="button"
+                className={`${iconButton} relative`}
+                aria-label="Open cart"
+                onClick={toggle(isCartOpen, setIsCartOpen)}
+              >
+                <FiShoppingCart className="w-6 h-6" />
+                {cartCount > 0 && (
+                  <span className="absolute top-0 right-0 md:-top-1 md:-right-2 bg-red-600 text-white text-xs font-bold px-1.5 py-0.5 rounded-full">
+                    {cartCount}
+                  </span>
+                )}
+              </button>
+            )}
+
+            {isAccountOpen && isLoggedIn && (
+              <div className="absolute right-0 w-48 mt-2 text-base bg-white border rounded-md shadow-lg top-full">
                 <div className="flex flex-col gap-3 p-4">
-                  <a
-                    href="/account"
+                  <Link
+                    to="/account"
                     className="px-2 py-1 text-left rounded-md hover:bg-gray-100"
+                    onClick={() => setIsAccountOpen(false)}
                   >
                     My Account
-                  </a>
+                  </Link>
                   <button
+                    type="button"
                     className="px-2 py-1 text-left border rounded-md hover:bg-gray-100"
                     onClick={() => {
                       localStorage.clear();
@@ -194,85 +189,65 @@ const Navbar = () => {
                 </div>
               </div>
             )}
-
-            {isLoginOpen && <Login />}
- 
-            {userToken ? (
-              <div
-                className="relative inline-block cursor-pointer"
-                onClick={toggleCart}
-              >
-                <FiShoppingCart className="text-black w-6 h-6 " />
-                {cartCount > 0 && (
-                  <span className="absolute -top-1 -right-2 bg-red-600 text-white text-xs font-bold px-1.5 py-0.5 rounded-full">
-                    {cartCount}
-                  </span>
-                )}
-              </div>
-            ) : (
-              <></>
-            )}
           </div>
         </div>
+
+        {isSearchOpen && (
+          <form
+            onSubmit={handleSearch}
+            className="flex items-center gap-2 px-4 border-t md:px-14"
+          >
+            <CiSearch className="w-5 h-5 shrink-0" />
+            <input
+              className="flex-1 min-w-0 py-3 bg-transparent focus:outline-none"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search..."
+              aria-label="Search products"
+              autoFocus
+            />
+            <button
+              type="button"
+              className="p-2"
+              aria-label="Close search"
+              onClick={() => setIsSearchOpen(false)}
+            >
+              <IoClose className="text-xl text-gray-500" />
+            </button>
+          </form>
+        )}
       </nav>
 
+      {isLoginOpen && <Login onClose={() => setIsLoginOpen(false)} />}
+
       <div
-        className={`fixed top-0 right-0 h-full bg-white shadow-lg z-50 transition-transform transform ${
-          isCartOpen ? "translate-x-0" : "translate-x-full"
+        className={`fixed top-0 right-0 h-full w-full max-w-[400px] bg-white shadow-lg z-50 transition-[transform,visibility] ${
+          isCartOpen ? "visible translate-x-0" : "invisible translate-x-full"
         }`}
-        style={{ width: "100%", maxWidth: "400px" }}
       >
-        <div className="flex justify-between items-center p-4 border-b">
+        <div className="flex items-center justify-between p-4 border-b">
           <h2 className="text-lg font-black">Cart</h2>
           <button
-            className="text-xl font-bold text-gray-700 hover:text-gray-900"
-            onClick={toggleCart}
+            type="button"
+            className="text-xl"
+            aria-label="Close cart"
+            onClick={() => setIsCartOpen(false)}
           >
             <IoClose className="text-gray-500" />
           </button>
         </div>
         <div className="h-full">
-          <Cart onCartUpdate={() => {
-            // Dispatch event to notify navbar of cart update
-            window.dispatchEvent(new Event('cartUpdated'));
-          }} />
+          <Cart />
         </div>
       </div>
 
-      <div
-        className={`fixed top-0 left-0 h-full bg-white shadow-lg z-50 transition-transform transform ${
-          isMenuOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
-        style={{ width: "100%", maxWidth: "360px" }}
-      >
-        <div className="flex items-center justify-between p-4 border-b">
-          <div className="flex items-center gap-2">
-            <MdAccountCircle className="h-8 w-8" />
-            <span className="tracking-widest text-sm">MY ACCOUNT</span>
-          </div>
-          <button
-            className="text-xl font-bold text-gray-700 hover:text-gray-900"
-            onClick={toggleMenu}
-          >
-            <IoClose className="text-gray-500" />
-          </button>
-        </div>
-        <div>
-          <Menu />
-        </div>
-      </div>
-
-      {(isCartOpen || isMenuOpen || isAccountOpen) && (
+      {(isCartOpen || isAccountOpen) && (
         <div
-          className="fixed top-0 left-0 w-full h-full bg-black opacity-50 z-40"
-          onClick={() => {
-            setIsCartOpen(false);
-            setIsMenuOpen(false);
-            setIsAccountOpen(false); 
-          }}
-        ></div>
+          className="fixed inset-0 z-40 bg-black opacity-50"
+          onClick={closeAll}
+        />
       )}
-    </div>
+    </>
   );
 };
 

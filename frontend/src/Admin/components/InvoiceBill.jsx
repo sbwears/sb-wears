@@ -7,7 +7,6 @@
 import React from "react";
 
 const InvoiceBill = ({ order }) => {
-  console.log("order : " , order)
   if (!order) return <div>Loading order details...</div>;
 
   const formatDate = (dateString) => {

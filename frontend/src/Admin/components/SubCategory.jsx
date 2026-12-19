@@ -127,11 +127,9 @@ export default function SubCategory() {
       if (selectedFile) {
         formDataToSend.append("image", selectedFile);
       }
-      console.log("abc : " , formData , description , selectedFile)
 
       let response;
       if (isEditing && currentCategoryId) {
-        console.log("currentCategoryId : " , currentCategoryId )
         response = await axios.put(
           `/api/admin/subcategory/${currentCategoryId}`,
           formDataToSend,
@@ -174,7 +172,6 @@ export default function SubCategory() {
         const response = await axios.delete(
           `/api/admin/subcategory/${id}`
         );
-        console.log("RESPONSE : " , response)
         if (response?.data?.message) {
           alert(response.data.message);
           fetchCategories();

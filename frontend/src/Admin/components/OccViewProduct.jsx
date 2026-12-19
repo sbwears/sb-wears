@@ -14,7 +14,6 @@ export default function OccViewProduct({ product }) {
   const renderHTML = (htmlString) => {
     return { __html: htmlString };
   };
-  console.log("product : " , product)
 
   return (
     <div>

@@ -14,6 +14,7 @@
 
 const { Admin, toPublicAdmin } = require("../../models/adminModel");
 const { signToken } = require("../../utils/jwt");
+const { canAccessUser } = require("../../middlewares/authMiddleware");
 const bcrypt = require("bcryptjs"); 
 const { ProductSubcategory } = require('../../models/ProductSubcategory');
 const { uploadImage, deleteImage } = require("../../utils/imageStorage");
@@ -33,6 +34,10 @@ const getUser = async (req, res) => {
     // Validate ID
     if (!id || id === "null" || typeof id !== "string") {
       return res.status(400).json({ message: "Invalid user ID" });
+    }
+
+    if (!canAccessUser(req, id)) {
+      return res.status(403).json({ message: "You can only view your own profile" });
     }
 
     const user = await User.findById(id)
@@ -57,7 +62,7 @@ const getUser = async (req, res) => {
     }
 
     const userData = {
-      ...user.toObject(),
+      ...user.toJSON(),
       dob: formattedDob
     };
 
@@ -118,7 +123,7 @@ const getAllUsers = async (req, res) => {
     return res.status(200).json(users); // Return the list of users ordered by registration time
   } catch (error) {
     console.error("Error fetching users:", error);
-    throw new Error("Error fetching users");
+    return res.status(500).json({ error: "Error fetching users" });
   }
 };
 
@@ -178,8 +183,8 @@ const deleteBanner = async (req, res) => {
       return res.status(404).json({ error: "Banner not found" });
     }
 
-    await deleteImage(banner.image);
     await Banner.findByIdAndDelete(bannerId);
+    await deleteImage(banner.image);
 
     return res.status(200).json({ message: "Banner deleted successfully" });
   } catch (error) {
@@ -282,7 +287,7 @@ const deleteTitle = async (req, res) => {
     }
 
     // Remove the Title from the database
-    await Banner.findByIdAndDelete(titleId);
+    await Title.findByIdAndDelete(titleId);
 
     return res.status(200).json({ message: "Title deleted successfully" });
   } catch (error) {
@@ -372,8 +377,8 @@ const deleteOccCategory = async (req, res) => {
       return res.status(404).json({ error: "Occasion Category not found" });
     }
  
-    await deleteImage(category.image);
     await OccasionCategory.findByIdAndDelete(OccCategoryId);
+    await deleteImage(category.image);
 
     return res.status(200).json({ message: "Category deleted successfully" });
   } catch (error) {
@@ -593,7 +598,6 @@ const getProCategory = async (req, res) => {
 };
 
 const getProCategoryById = async (req, res) => {
-  console.log("req params : " , req.params.id)
   try {
     const ProductCategories = await ProCategory.findById(req.params.id)
     return res.status(200).json(ProductCategories);
@@ -612,8 +616,8 @@ const deleteProCategory = async (req, res) => {
       return res.status(404).json({ error: "Product Category not found" });
     }
  
-    await deleteImage(category.image);
     await ProCategory.findByIdAndDelete(ProCategoryId);
+    await deleteImage(category.image);
 
     return res.status(200).json({ message: "Category deleted successfully" });
   } catch (error) {
@@ -1133,6 +1137,8 @@ const addOrUpdateProductInCategory = async (req, res) => {
   
   try {
     const Booleanstatus = status === "active" ? true : false;
+    const sizeChartFile = req.files?.find((file) => file.fieldname === "sizeChart");
+    const imageFiles = (req.files || []).filter((file) => file.fieldname === "image");
     const sizesArray = size ? size.split(",") : [];
     
     // Initialize stockBySize array with default quantities
@@ -1155,7 +1161,7 @@ const addOrUpdateProductInCategory = async (req, res) => {
       const updatedFields = {
         name: name || existingProduct.name,
         mrp: mrp || existingProduct.mrp,
-        discount: discount || existingProduct.discount,
+        discount: discount === undefined ? existingProduct.discount : discount || 0,
         offerPrice: offerPrice || existingProduct.offerPrice,
         category: category || existingProduct.category,
         tag: tag || existingProduct.tag,
@@ -1174,24 +1180,17 @@ const addOrUpdateProductInCategory = async (req, res) => {
 
         
 
-      // Handle file updates
-      if (req.files && req.files.length > 0) {
-        const previousSizeChart = existingProduct.sizeChart;
-        const previousImages = existingProduct.images;
-        updatedFields.sizeChart =
-          await uploadImage(req.files[0], "size-chart");
-        // Keep existing images unless new ones are uploaded
-        updatedFields.images = req.files.length > 1
-          ? await Promise.all(
-              req.files.slice(1).map((file) => uploadImage(file, "product"))
-            )
-          : existingProduct.images;
-        await Promise.all([
-          deleteImage(previousSizeChart),
-          ...(req.files.length > 1
-            ? previousImages.map((image) => deleteImage(image))
-            : []),
-        ]);
+      // Replace only the files that were uploaded
+      const replacedImages = [];
+      if (sizeChartFile) {
+        updatedFields.sizeChart = await uploadImage(sizeChartFile, "size-chart");
+        replacedImages.push(existingProduct.sizeChart);
+      }
+      if (imageFiles.length > 0) {
+        updatedFields.images = await Promise.all(
+          imageFiles.map((file) => uploadImage(file, "product"))
+        );
+        replacedImages.push(...(existingProduct.images || []));
       }
 
       const updatedProduct = await categoryProduct.findByIdAndUpdate(
@@ -1199,6 +1198,8 @@ const addOrUpdateProductInCategory = async (req, res) => {
         updatedFields,
         { new: true, runValidators: true }
       );
+
+      await Promise.all(replacedImages.map((image) => deleteImage(image)));
 
       return res.status(200).json({
         message: "Product updated successfully",
@@ -1210,13 +1211,12 @@ const addOrUpdateProductInCategory = async (req, res) => {
       const parsedSizes = size ? size.split(",").filter(Boolean) : [];
       
       if (!name || !mrp || !category || !productCategoryId || !productsubCategoryId || !size || parsedSizes.length === 0) {
-        console.log("req.body : " , req.body)
         return res.status(400).json({ 
           error: "Name, MRP, Category, Sizes and Category ID and Subcategory ID are required" 
         });
       }
 
-      if (req.files?.length < 1) {
+      if (!sizeChartFile || imageFiles.length === 0) {
         return res.status(400).json({ 
           error: "Please upload at least one product image and size chart" 
         });
@@ -1232,11 +1232,9 @@ const addOrUpdateProductInCategory = async (req, res) => {
         return res.status(404).json({ error: "Product SubCategory not found" });
       }
 
-      console.log("productSubCategory : " , productSubCategory)
-
-      const sizeChart = await uploadImage(req.files[0], "size-chart");
+      const sizeChart = await uploadImage(sizeChartFile, "size-chart");
       const images = await Promise.all(
-        req.files.slice(1).map((file) => uploadImage(file, "product"))
+        imageFiles.map((file) => uploadImage(file, "product"))
       );
       const newProduct = new categoryProduct({
         name,
@@ -1262,12 +1260,6 @@ const addOrUpdateProductInCategory = async (req, res) => {
       });
 
       await newProduct.save();
-
-      productCategory.products.push(newProduct._id);
-      await productCategory.save();
-      
-      productSubCategory.products.push(newProduct._id);
-      await productSubCategory.save(); 
 
       return res.status(201).json({
         message: "Product added successfully",
