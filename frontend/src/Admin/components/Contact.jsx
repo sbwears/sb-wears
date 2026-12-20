@@ -1,8 +1,7 @@
 
 
 import React, { useState, useEffect } from "react";
-import { CKEditor } from "@ckeditor/ckeditor5-react";
-import ClassicEditor from "@ckeditor/ckeditor5-build-classic";
+import RichTextEditor from "./RichTextEditor";
 import axios from "axios";
 
 export default function Contact() {
@@ -39,11 +38,6 @@ export default function Contact() {
   useEffect(() => {
     fetchContactDetails();
   }, []);
-
-  const handleEditorChange = (event, editor) => {
-    const data = editor.getData();
-    setAddress(data);
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -173,16 +167,13 @@ export default function Contact() {
                 Address:
               </label>
               <div className="p-2 border border-gray-300 rounded-md">
-                <CKEditor
-                  editor={ClassicEditor}
+                <RichTextEditor
                   data={address}
-                  onChange={handleEditorChange}
-                  config={{
-                    toolbar: [
-                      'heading', '|', 'bold', 'italic', 'link', 'bulletedList', 
-                      'numberedList', '|', 'undo', 'redo'
-                    ]
-                  }}
+                  onChange={setAddress}
+                  toolbar={[
+                    'heading', '|', 'bold', 'italic', 'link', 'bulletedList', 
+                    'numberedList', '|', 'undo', 'redo'
+                  ]}
                 />
               </div>
             </div>

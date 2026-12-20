@@ -9,8 +9,7 @@
 
 import React, { useState, useEffect } from "react";
 import { RiDeleteBin6Line } from "react-icons/ri";
-import { CKEditor } from "@ckeditor/ckeditor5-react";
-import ClassicEditor from "@ckeditor/ckeditor5-build-classic";
+import RichTextEditor from "./RichTextEditor";
 import Modal from "./Modal";
 import axios from "axios";
 import { resolveImageUrl } from "../../utils/imageUrl";
@@ -44,11 +43,6 @@ export default function SubCategory() {
   };
 
   const closeModal = () => setModalOpen(false);
-
-  const handleEditorChange = (event, editor) => {
-    const data = editor.getData();
-    setDescription(data);
-  };
 
   const handleFileChange = (e) => {
     setSelectedFile(e.target.files[0]);
@@ -263,10 +257,9 @@ export default function SubCategory() {
                   className="p-2 border border-gray-300 rounded-md"
                   id="product-description"
                 >
-                  <CKEditor
-                    editor={ClassicEditor}
+                  <RichTextEditor
                     data={description}
-                    onChange={handleEditorChange}
+                    onChange={setDescription}
                   />
                 </div>
               </div>

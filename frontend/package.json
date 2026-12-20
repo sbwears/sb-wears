@@ -4,17 +4,13 @@
   "private": true,
   "proxy": "http://localhost:1026",
   "dependencies": {
-    "@ckeditor/ckeditor5-build-classic": "^41.4.2",
     "@ckeditor/ckeditor5-react": "^9.4.0",
     "@radix-ui/react-tabs": "^1.2.6",
-    "@testing-library/jest-dom": "^5.17.0",
-    "@testing-library/react": "^13.4.0",
-    "@testing-library/user-event": "^13.5.0",
     "axios": "^1.7.9",
+    "ckeditor5": "^44.3.0",
     "clsx": "^2.1.1",
     "jspdf": "^3.0.1",
     "jspdf-autotable": "^5.0.2",
-    "lucide-react": "^0.469.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-dropzone": "^14.3.5",
@@ -26,8 +22,7 @@
     "react-toastify": "^11.0.5",
     "sweetalert": "^2.1.2",
     "tailwind-merge": "^2.6.2",
-    "tailwindcss-animate": "^1.0.7",
-    "web-vitals": "^2.1.4"
+    "tailwindcss-animate": "^1.0.7"
   },
   "scripts": {
     "start": "react-scripts start",
@@ -58,7 +53,6 @@
     "autoprefixer": "^10.4.20",
     "http-proxy-middleware": "^2.0.12",
     "postcss": "^8.4.47",
-    "postcss-cli": "^11.0.0",
     "tailwindcss": "^3.4.13"
   }
 }

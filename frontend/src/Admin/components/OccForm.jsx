@@ -2,8 +2,7 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { resolveImageUrl } from "../../utils/imageUrl";
 import MultiSelect from "./MultiSelect";
-import { CKEditor } from "@ckeditor/ckeditor5-react";
-import ClassicEditor from "@ckeditor/ckeditor5-build-classic";
+import RichTextEditor from "./RichTextEditor";
 
 export default function OccForm({
   closeModal,
@@ -517,10 +516,9 @@ export default function OccForm({
               Description
             </label>
             <div className="border rounded">
-              <CKEditor
-                editor={ClassicEditor}
+              <RichTextEditor
                 data={description}
-                onChange={(e, editor) => setDescription(editor.getData())}
+                onChange={setDescription}
               />
             </div>
           </div>
@@ -530,10 +528,9 @@ export default function OccForm({
               Additional Information
             </label>
             <div className="border rounded">
-              <CKEditor
-                editor={ClassicEditor}
+              <RichTextEditor
                 data={additionalInfo}
-                onChange={(e, editor) => setAdditionalInfo(editor.getData())}
+                onChange={setAdditionalInfo}
               />
             </div>
           </div>

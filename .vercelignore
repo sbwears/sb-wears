@@ -1,0 +1,3 @@
+# Old product images, now served from Supabase Storage. Leaving them in adds
+# 86 MB to every deployment and to the API function.
+backend/Public
