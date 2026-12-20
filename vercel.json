@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "installCommand": "npm install --prefix frontend && npm install --prefix backend && npm install",
-  "buildCommand": "npm run build --prefix frontend",
+  "installCommand": "npm install --prefix backend --omit=dev --no-audit --no-fund & backend=$!; npm install --prefix frontend --no-audit --no-fund && wait $backend",
+  "buildCommand": "GENERATE_SOURCEMAP=false npm run build --prefix frontend",
   "outputDirectory": "frontend/build",
   "rewrites": [
     {

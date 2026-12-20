@@ -29,7 +29,7 @@ import Customer from "../components/Customer.jsx";
 import Orders from "../components/Orders.jsx";
 import Transaction from "../components/Transaction.jsx";
 import { useNavigate } from "react-router-dom";
-import { LogOutIcon } from "lucide-react";
+import { LuLogOut } from "react-icons/lu";
 import SubCategory from "../components/SubCategory.jsx";
 import ChangePassword from "../components/ChangePassword.jsx";
 import { RiLockPasswordLine } from "react-icons/ri";
@@ -874,7 +874,7 @@ localStorage.clear()
          }
          >
            <button className="flex items-center w-full gap-3 py-4 text-left">
-             <LogOutIcon className="ml-8 size-5" />
+             <LuLogOut className="ml-8 size-5" />
              <span className="text-sm font-medium tracking-widest">
                LOGOUT
              </span>
