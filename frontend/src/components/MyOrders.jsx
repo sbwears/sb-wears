@@ -31,10 +31,8 @@ export default function MyOrders() {
   useEffect(() => {
     const fetchOrders = async () => {
       try {
-        const response = await axios.get(`/api/orders/getAllOrders?page=${pagination.page}&limit=${pagination.limit}`)
-        console.log("response : ", response.data.orders)
-        const filteredOrders = response?.data?.orders?.filter((order) => order?.user?._id === userId)
-        setOrders(filteredOrders)
+        const response = await axios.get(`/api/orders/user/${userId}?page=${pagination.page}&limit=${pagination.limit}`)
+        setOrders(response.data.orders || [])
         setPagination((currentPagination) => ({
           ...currentPagination,
           total: response.data.total,

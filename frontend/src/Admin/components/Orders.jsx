@@ -22,10 +22,6 @@ export default function Orders() {
             onChange={handleSearch}
           />
         </div>
-        {/* <button className="mr-5 w-1/6 bg-black flex flex-row gap-2 items-center justify-center text-white px-4 py-2 rounded-lg hover:bg-gray-800 shadow-lg transform hover:-translate-y-0.5 transition-all duration-300">
-          <BiSpreadsheet />
-          Export Excel
-        </button> */}
       </div>
       <div>
         <div className="bg-white rounded-xl my-5 mx-5 p-5 shadow-lg w-auto">

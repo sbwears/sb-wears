@@ -1,47 +1,55 @@
-import React from "react";
-import { Products } from "../data/dummyData";
-import { useNavigate } from "react-router-dom";
-export default function AlsoLike() {
-    const navigate = useNavigate();
-    const handleClick = (productId)=>{ 
-      localStorage.setItem('selectedProductId', productId);
-      navigate(`/product`);
-      window.location.reload();
-    } 
+import React, { useEffect, useState } from "react";
+import axios from "axios";
+import ProductCard from "./ProductCard";
+
+const MAX_SUGGESTIONS = 8;
+
+// "You may also like": active products from the same subcategory first,
+// then from the same category, excluding the product being viewed.
+export default function AlsoLike({ product }) {
+  const [suggestions, setSuggestions] = useState([]);
+
+  useEffect(() => {
+    if (!product?._id) return undefined;
+    let cancelled = false;
+
+    axios
+      .get("/api/admin/category/product")
+      .then((res) => {
+        const others = (res.data.products || []).filter(
+          (item) => item._id !== product._id && item.status !== false
+        );
+        const sameSubcategory = product.subcategory
+          ? others.filter((item) => item.subcategory === product.subcategory)
+          : [];
+        const sameCategory = others.filter(
+          (item) =>
+            item.productCategory === product.productCategory &&
+            !sameSubcategory.includes(item)
+        );
+        if (!cancelled) {
+          setSuggestions(
+            [...sameSubcategory, ...sameCategory].slice(0, MAX_SUGGESTIONS)
+          );
+        }
+      })
+      .catch((error) => console.error("Error fetching suggestions:", error));
+
+    return () => {
+      cancelled = true;
+    };
+  }, [product?._id, product?.subcategory, product?.productCategory]);
+
+  if (suggestions.length === 0) return null;
+
   return (
-    <>
-      <div className="flex flex-col justify-center items-center mt-24 mb-10 ">
-        <h2 className=" text-2xl">You may also like</h2> 
+    <section className="mt-16">
+      <h2 className="mb-6 text-2xl text-center">You may also like</h2>
+      <div className="flex flex-row gap-3 pb-2 overflow-x-auto">
+        {suggestions.map((item) => (
+          <ProductCard key={item._id} product={item} className="flex-none w-56" />
+        ))}
       </div>
-        <div className="flex   flex-row scrollbar-hide overflow-scroll ">
-          {Products.map((product) => ( 
-             
-            <div key={product.id} className="mb-6 mr-2 hover:cursor-pointer min-h-96 min-w-72"
-            onClick={()=>handleClick(product.id)} 
-            >
-              <img className=" object-cover object-center" 
-                
-                src={product.imageUrl} alt="img" />
-               <p className="text-xs pl-2 pt-2 text-gray-900">
-                {product.description.length > 39
-                  ? `${product.description.substring(0, 39)}...`
-                  : product.description}
-              </p>
-              <div className="flex flex-row">
-                <p className="text-xs pl-2 pt-2 line-through text-gray-900">
-                  {product.price}
-                </p>
-                <p className="text-xs pl-2 pt-2 text-gray-900">
-                  {product.priceAfterDiscount}{" "}
-                </p>
-                <p className="text-xs pl-2 pt-2 text-red-400  ">
-                  {product.discount} off
-                </p>
-              </div>
-              <p className="text-xs pl-2 pt-2 text-gray-900">{product.size}</p>
-            </div>
-          ))}
-        </div>
-    </>
+    </section>
   );
 }

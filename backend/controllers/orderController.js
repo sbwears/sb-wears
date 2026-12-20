@@ -1,121 +1,5 @@
 const Order = require('../models/Order');
-const User = require('../models/userModel');
-const { categoryProduct } = require('../models/userModel');
-
-// Create new order
-const createOrder = async (req, res) => {
-  try {
-    const { userId, items, address, couponCode, paymentMethod } = req.body;
-
-    // Validate required fields
-    if (!userId || !items || items.length === 0 || !address) {
-      return res.status(400).json({ 
-        success: false,
-        error: "Missing required fields: userId, items, or address" 
-      });
-    }
-
-    // Get user and validate
-    const user = await User.findById(userId);
-    if (!user) {
-      return res.status(404).json({ 
-        success: false,
-        error: "User not found" 
-      });
-    }
-
-    // Calculate subtotal and validate products
-    let subtotal = 0;
-    const orderItems = [];
-
-    for (const item of items) {
-      const product = await categoryProduct.findById(item.productId._id);
-      if (!product) {
-        return res.status(404).json({ 
-          success: false,
-          error: `Product ${item.productId._id} not found` 
-        });
-      }
-
-            // Find the stock entry for the specific size
-      const sizeStock = product.stockBySize.find(s => s.size === item.size);
-      if (!sizeStock) {
-        return res.status(400).json({
-          success: false,
-          error: `Size ${item.size} not available for product ${product.name}`
-        });
-      }
-
-      // Check stock availability
-      if (sizeStock.quantity < item.quantity) {
-        return res.status(400).json({
-          success: false,
-          error: `Not enough stock for ${product.name} (${item.size}). Available: ${sizeStock.quantity}`
-        });
-      }
-
-      // Deduct stock
-      sizeStock.quantity -= item.quantity;
-
-      // Save updated stock for the product
-      await product.save(); 
-
-      subtotal += product.offerPrice * item.quantity;
-
-      orderItems.push({
-        productId: product._id,
-        size: item.size,
-        quantity: item.quantity,
-        price: product.offerPrice,
-        name: product.name,
-        image: product.images[0]
-      });
-    }
-
-    // Calculate totals
-    const tax = subtotal * 0.18; // 18% tax
-    const shippingCharge = subtotal > 1000 ? 0 : 50; // Free shipping above ₹1000
-    const discount = couponCode === 'SALE15' ? subtotal * 0.15 : 0; // Example coupon
-    const total = subtotal + tax + shippingCharge - discount;
-
-    // Create new order
-    const order = new Order({
-      user: userId,
-      items: orderItems,
-      shippingAddress: address,
-      paymentMethod: paymentMethod || 'UPI',
-      couponCode,
-      subtotal,
-      tax,
-      shippingCharge,
-      discount,
-      total,
-      status: 'pending',
-      paymentStatus: 'pending'
-    });
-
-    await order.save();
-
-    // Clear user's cart after successful order creation
-    // user.cart = [];
-    // await user.save();
-
-    res.status(201).json({
-      success: true,
-      message: "Order created successfully",
-      order,
-      paymentStatus: 'Pending'
-    });
-
-  } catch (error) {
-    console.error("Error creating order:", error);
-    res.status(500).json({ 
-      success: false,
-      error: "Failed to create order",
-      details: error.message 
-    });
-  }
-};
+const { canAccessUser } = require('../middlewares/authMiddleware');
 
 // Get all orders (Admin)
 const getAllOrders = async (req, res) => {
@@ -169,6 +53,14 @@ const getOrderById = async (req, res) => {
       });
     }
 
+    // Same answer as a missing order, so ids can't be probed.
+    if (!canAccessUser(req, order.user?._id)) {
+      return res.status(404).json({ 
+        success: false,
+        error: "Order not found" 
+      });
+    }
+
     res.status(200).json({
       success: true,
       order
@@ -189,7 +81,16 @@ const getUserOrders = async (req, res) => {
     const { userId } = req.params;
     const { page = 1, limit = 5 } = req.query;
 
+    // Customers may only read their own orders.
+    if (!canAccessUser(req, userId)) {
+      return res.status(403).json({
+        success: false,
+        error: "You can only view your own orders"
+      });
+    }
+
     const orders = await Order.find({ user: userId })
+      .populate('user', 'firstName lastName phoneNumber email')
       .sort({ createdAt: -1 })
       .limit(limit * 1)
       .skip((page - 1) * limit)
@@ -300,7 +201,6 @@ const updatePaymentStatus = async (req, res) => {
 
 
 module.exports = {
-  createOrder,
   getAllOrders,
   getOrderById,
   getUserOrders,

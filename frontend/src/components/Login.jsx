@@ -3,9 +3,17 @@ import ReactDOM from "react-dom";
 import axios from "axios";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import { IoArrowBack } from "react-icons/io5";
+import GoogleLoginButton from "./GoogleLoginButton";
 
-function Login({setIsLoginOpen}) {
-  const isOpen = true;
+// Remembers the customer (the token lasts 50 days) and refreshes the page.
+const startSession = ({ token, user }) => {
+  localStorage.setItem("userToken", token);
+  localStorage.setItem("userId", user._id);
+  window.location.reload();
+};
+
+function Login({ onClose }) {
   const [mobileNumber, setMobileNumber] = useState("");
   const [otp, setOtp] = useState(["", "", "", ""]);
   const [isLoading, setIsLoading] = useState(false);
@@ -50,13 +58,12 @@ function Login({setIsLoginOpen}) {
           phoneNumber: mobileNumber,
         }
       );
-      console.log("response : ", response.data.otp);
       toast.success(`Your OTP ${response.data.otp}`);
       setShowOtpSection(true);
       setCountdown(10);
     } catch (error) {
       console.error("Error : " , error)
-      toast.error("Failed to send OTP");
+      toast.error(error.response?.data?.error || "Failed to send OTP");
     } finally {
       setIsLoading(false);
     }
@@ -77,14 +84,7 @@ function Login({setIsLoginOpen}) {
           otp: enteredOtp,
         }
       );
-      console.log("reponse : ", response);
-      localStorage.setItem("userToken", response.data.token);
-      localStorage.setItem("userId", response.data?.user?._id);
-      localStorage.setItem("userPhone", mobileNumber);
- 
-      toast.success("Login successful!");
-      // setIsLoginOpen(false) 
-      window.location.reload()
+      startSession(response.data);
     } catch (error) {
       console.error("Error Login : " , error)
       toast.error("Invalid OTP. Please try again.");
@@ -95,18 +95,43 @@ function Login({setIsLoginOpen}) {
     }
   };
 
-  const handleResendOtp = () => {
-    if (countdown > 0) return;
+  const handleGoogleLogin = async (credential) => {
+    setIsLoading(true);
+    try {
+      const response = await axios.post("/api/users/auth/google", { credential });
+      startSession(response.data);
+    } catch (error) {
+      console.error("Google login error:", error);
+      toast.error(error.response?.data?.error || "Google login failed. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const returnToNumber = () => {
     setShowOtpSection(false);
     setOtp(["", "", "", ""]);
     setCountdown(0);
   };
 
-  const modalContent = isOpen && (
+  const handleResendOtp = () => {
+    if (countdown > 0) return;
+    returnToNumber();
+  };
+
+  const modalContent = (
     <div className="fixed inset-0 bg-black bg-opacity-90 flex items-center justify-center p-4 z-50">
       <ToastContainer />
-      <div className="bg-white rounded-xl w-full max-w-md overflow-hidden shadow-2xl">
-        <div className="p-8">
+      <div className="bg-white rounded-xl w-full max-w-md max-h-full overflow-y-auto shadow-2xl">
+        <div className="relative p-8">
+          <button
+            type="button"
+            onClick={showOtpSection ? returnToNumber : onClose}
+            aria-label={showOtpSection ? "Change mobile number" : "Close login"}
+            className="absolute p-2 text-gray-700 rounded-full top-4 left-4 hover:bg-gray-100 hover:text-black"
+          >
+            <IoArrowBack className="w-6 h-6" />
+          </button>
           <div className="text-center mb-8">
             <h2 className="text-3xl font-bold text-gray-900 mb-2">Welcome</h2>
             <p className="text-gray-600">
@@ -188,6 +213,8 @@ function Login({setIsLoginOpen}) {
                 </div>
               </div>
             )}
+
+            {!showOtpSection && <GoogleLoginButton onCredential={handleGoogleLogin} />}
 
             <p className="text-xs text-gray-500 text-center mt-6">
               By continuing, you agree to our Terms and Privacy Policy

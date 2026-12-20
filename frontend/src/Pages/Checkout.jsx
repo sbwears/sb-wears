@@ -28,7 +28,6 @@ const FilterSection = ({ title, isOpen, onToggle, children }) => {
 
 function Checkout() {
   const [component, setComponent] = useState("address");
-  const couponCode = "";
   const [cartItems, setCartItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -42,6 +41,8 @@ function Checkout() {
     pincode: "",
     country: "India"
   });
+  const [paying, setPaying] = useState(false);
+  const [paymentError, setPaymentError] = useState("");
   const orderSuccess = false;
 
   const userId = localStorage.getItem("userId");
@@ -67,14 +68,11 @@ function Checkout() {
     setOpenSections((prev) => !prev);
   };
 
-  const updateQuantity = async (productId, size, newQuantity) => {
+  // Adds or removes one unit. Use removeItem to take the product out entirely.
+  const changeQuantity = async (productId, size, change) => {
     try {
-      if (newQuantity < 1) return;
-
-      await axios.post("/api/admin/cart/add", {
-        userId,
+      await axios.post(change > 0 ? "/api/users/cart/add" : "/api/users/cart/remove", {
         productId,
-        quantity: newQuantity,
         size
       });
       getCart();
@@ -86,8 +84,7 @@ function Checkout() {
 
   const removeItem = async (productId, size) => {
     try {
-      await axios.post("/api/admin/cart/remove", {
-        userId,
+      await axios.post("/api/users/cart/remove", {
         productId,
         size,
         removeAll: true
@@ -109,53 +106,19 @@ function Checkout() {
     const { name, value } = e.target;
     setAddress(prev => ({ ...prev, [name]: value }));
   };
-  console.log("cartItems : " , cartItems)
   const initiatePhonePePayment = async () => {
+    setPaying(true);
+    setPaymentError("");
     try {
-      const config = {
-        method: 'post',
-        url: '/api/orders/createOrder',
-        headers: {
-          'Content-Type': 'application/json',
-          // Include authorization token if needed:
-          // 'Authorization': `Bearer ${token}`
-        },
-        data: {
-          userId: userId,         // ensure this is defined
-          items: cartItems,       // array of cart items
-          address: address,       // should be an object
-          couponCode: couponCode, // string or null
-          subtotal: calculateSubtotal(), // function that returns a number
-          status: 'pending',
-          paymentMethod:"Online"
-        }
-      };
-      const orderData = {
-        userId,
-        username: address.name,
-        Mobile: address.phone,
-        amount: calculateSubtotal(),
-        orderId: `ORDER_${Date.now()}`,
-        config: JSON.stringify(config),
-        successUrl: `/account`,
-        failedUrl: `/checkout`
-      };
-
-      const response = await axios.post(
-        "/api/user/addpaymentphonepay",
-        orderData
-      );
-      console.log(response, "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn")
-
-      if (response.data.url) {
-        // Redirect to PhonePe payment page
-        window.location.href = response.data.url;
-      } else {
-        setError("Failed to initiate payment. Please try again.");
-      }
+      // The server works out the items and the amount from the saved cart.
+      const response = await axios.post("/api/user/addpaymentphonepay", { address });
+      window.location.href = response.data.url;
     } catch (err) {
       console.error("Payment initiation failed:", err);
-      setError("Failed to initiate payment. Please try again.");
+      setPaymentError(
+        err.response?.data?.error || "Failed to initiate payment. Please try again."
+      );
+      setPaying(false);
     }
   };
 
@@ -181,14 +144,15 @@ function Checkout() {
                 <div className="flex items-center border rounded gap-1">
                   <button
                     className="w-8 h-8 text-gray-800 hover:bg-gray-100 rounded-md flex items-center justify-center"
-                    onClick={() => updateQuantity(item.productId._id, item.size, item.quantity - 1)}
+                    disabled={item.quantity <= 1}
+                    onClick={() => changeQuantity(item.productId._id, item.size, -1)}
                   >
                     −
                   </button>
                   <span className="text-gray-800 px-2">{item.quantity}</span>
                   <button
                     className="w-8 h-8 text-gray-800 hover:bg-gray-100 rounded-md flex items-center justify-center"
-                    onClick={() => updateQuantity(item.productId._id, item.size, item.quantity + 1)}
+                    onClick={() => changeQuantity(item.productId._id, item.size, 1)}
                   >
                     ＋
                   </button>
@@ -313,8 +277,8 @@ function Checkout() {
             <button
               type="button"
               onClick={() => setComponent("payment")}
-              className="mt-6 w-full flex flex-row justify-center items-center bg-black text-white py-3 px-4 rounded-md hover:bg-gray-800 transition-colors"
-              disabled={!address.street || !address.city || !address.pincode}
+              className="mt-6 w-full flex flex-row justify-center items-center bg-black text-white py-3 px-4 rounded-md hover:bg-gray-800 transition-colors disabled:opacity-50"
+              disabled={Object.values(address).some((value) => !value.trim())}
             >
               <p className="pr-3">Continue to Payment</p>
               <IoIosArrowRoundForward className="w-8 h-8" />
@@ -340,10 +304,14 @@ function Checkout() {
 
           <div className="mt-6">
             <p className="mt-6 font-medium">Payment Options</p>
+            {paymentError && (
+              <p className="mt-3 text-sm text-red-600" role="alert">{paymentError}</p>
+            )}
             <div className="flex mt-3 gap-3 flex-col">
               <button
-                className="bg-black p-4 cursor-pointer rounded-md flex items-center justify-between flex-row hover:bg-gray-800 transition-colors"
+                className="bg-black p-4 cursor-pointer rounded-md flex items-center justify-between flex-row hover:bg-gray-800 transition-colors disabled:opacity-50"
                 onClick={initiatePhonePePayment}
+                disabled={paying || loading || cartItems.length === 0}
               >
                 <p className="font-semibold text-white">UPI (PhonePe)</p>
                 <div className="flex flex-row items-center gap-2">

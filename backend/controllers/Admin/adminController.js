@@ -12,10 +12,9 @@
   categoryProduct,
 } = require("../../models/userModel");
 
-const { Admin } = require("../../models/adminModel");
-
-const jwt = require("jsonwebtoken");
-require("dotenv").config();
+const { Admin, toPublicAdmin } = require("../../models/adminModel");
+const { signToken } = require("../../utils/jwt");
+const { canAccessUser } = require("../../middlewares/authMiddleware");
 const bcrypt = require("bcryptjs"); 
 const { ProductSubcategory } = require('../../models/ProductSubcategory');
 const { uploadImage, deleteImage } = require("../../utils/imageStorage");
@@ -23,67 +22,11 @@ const { uploadImage, deleteImage } = require("../../utils/imageStorage");
 // const getUser = async (req, res) => {
 //   const { id } = req.params;
 
-//   try {
-//     const user = await User.findById(id)
-//       .populate("cart.productId")
-//       .populate("wishlist.productId")
-//       .populate("recentlyViewed.productId"); 
-
-//     if (!user) {
-//       return res.status(404).json({ message: "User Not Found" });
-//     }
-
-//     return res.status(200).json(user);
-//   } catch (error) {
-//     console.error("Error fetching user:", error);
-//     return res.status(500).json({ message: "Internal Server Error" });
-//   }
-// };
-
 // const getUser = async (req, res) => { 
   
-//   try {
-//     const { id } = req.params; 
-//     if(!id)  
-//     { 
-//       return res.status(404).json({ message: "Userid Not Found" });
-//     }
 
-//     const user = await User.findById(id)
-//       // .populate("cart.productId") 
-//         .populate({
-//         path: 'cart.productId',
-//         // populate: { path: 'productId' }, // optional for nested schemas
-//       })
-//       .exec();
-
-//     if (!user) {
-//       return res.status(404).json({ message: "User Not Found" });
-//     } 
       
 
-//     // Format date for frontend if needed
-//     let formattedDob = null;
-//     if (user.dob) {
-//       const dobDate = new Date(user.dob);
-//       formattedDob = {
-//         day: dobDate.getDate(),
-//         month: dobDate.getMonth() + 1, // Months are 0-indexed
-//         year: dobDate.getFullYear()
-//       };
-//     }
-
-//     const userData = {
-//       ...user.toObject(),
-//       dob: formattedDob
-//     };
-
-//     return res.status(200).json(userData);
-//   } catch (error) {
-//     console.error("Error fetching user:", error);
-//     return res.status(500).json({ message: "Internal Server Error" });
-//   }
-// };
 const getUser = async (req, res) => { 
   try {
     const { id } = req.params; 
@@ -91,6 +34,10 @@ const getUser = async (req, res) => {
     // Validate ID
     if (!id || id === "null" || typeof id !== "string") {
       return res.status(400).json({ message: "Invalid user ID" });
+    }
+
+    if (!canAccessUser(req, id)) {
+      return res.status(403).json({ message: "You can only view your own profile" });
     }
 
     const user = await User.findById(id)
@@ -115,7 +62,7 @@ const getUser = async (req, res) => {
     }
 
     const userData = {
-      ...user.toObject(),
+      ...user.toJSON(),
       dob: formattedDob
     };
 
@@ -176,39 +123,12 @@ const getAllUsers = async (req, res) => {
     return res.status(200).json(users); // Return the list of users ordered by registration time
   } catch (error) {
     console.error("Error fetching users:", error);
-    throw new Error("Error fetching users");
+    return res.status(500).json({ error: "Error fetching users" });
   }
 };
 
-// const addBanner = async (req, res) => {
-//   console.log("🚀 API Hit: addBanner function is being executed!");
-//   // next();  // Let the request continue
-//   console.log("Body Data:", req.body);  // Debugging request body
-//   console.log("File Data:", req.file);  // Debugging uploaded file
-
 //     const { imageLink, couponCode  } = req.body;
 //     const image = req.file ? req.file.filename : null;
-
-//     if (!image || !imageLink || !couponCode) {
-//       return res.status(400).json({ error: "All fields are required" });
-//     }
-
-//   try {
-//     const newBanner = new Banner({
-//       image,
-//       imageLink,
-//       couponCode,
-//     });
-
-//     await newBanner.save();
-//     return res
-//       .status(201)
-//       .json({ message: "Banner added successfully", banner: newBanner });
-//   } catch (error) {
-//     console.error(error);
-//     return res.status(500).json({ error: "Error adding banner" });
-//   }
-// };
 
 const addBanner = async (req, res) => {
   const { imageLink, couponCode } = req.body;
@@ -263,8 +183,8 @@ const deleteBanner = async (req, res) => {
       return res.status(404).json({ error: "Banner not found" });
     }
 
-    await deleteImage(banner.image);
     await Banner.findByIdAndDelete(bannerId);
+    await deleteImage(banner.image);
 
     return res.status(200).json({ message: "Banner deleted successfully" });
   } catch (error) {
@@ -367,7 +287,7 @@ const deleteTitle = async (req, res) => {
     }
 
     // Remove the Title from the database
-    await Banner.findByIdAndDelete(titleId);
+    await Title.findByIdAndDelete(titleId);
 
     return res.status(200).json({ message: "Title deleted successfully" });
   } catch (error) {
@@ -457,8 +377,8 @@ const deleteOccCategory = async (req, res) => {
       return res.status(404).json({ error: "Occasion Category not found" });
     }
  
-    await deleteImage(category.image);
     await OccasionCategory.findByIdAndDelete(OccCategoryId);
+    await deleteImage(category.image);
 
     return res.status(200).json({ message: "Category deleted successfully" });
   } catch (error) {
@@ -476,7 +396,6 @@ const addOccCategory = async (req, res) => {
       if (!occasionExists) {
         return res.status(404).json({ error: "Occasion (Title) not found!" });
       }
-
 
       const existingCategory = await OccasionCategory.findById(OccCategoryId);
       if (!existingCategory) {
@@ -506,8 +425,6 @@ const addOccCategory = async (req, res) => {
         message: "Category updated successfully",
         category: updatedCategory,
       });
-
-
 
     }catch(err){
       console.log(err)
@@ -672,9 +589,6 @@ const getProCategory = async (req, res) => {
     .populate("products")
     .populate({
         path: "subcategories",
-        // populate: {
-        //   path: "products"
-        // }
       });
     return res.status(200).json(ProductCategories);
   } catch (error) {
@@ -684,7 +598,6 @@ const getProCategory = async (req, res) => {
 };
 
 const getProCategoryById = async (req, res) => {
-  console.log("req params : " , req.params.id)
   try {
     const ProductCategories = await ProCategory.findById(req.params.id)
     return res.status(200).json(ProductCategories);
@@ -703,8 +616,8 @@ const deleteProCategory = async (req, res) => {
       return res.status(404).json({ error: "Product Category not found" });
     }
  
-    await deleteImage(category.image);
     await ProCategory.findByIdAndDelete(ProCategoryId);
+    await deleteImage(category.image);
 
     return res.status(200).json({ message: "Category deleted successfully" });
   } catch (error) {
@@ -805,7 +718,6 @@ const deleteSize = async (req, res) => {
     return res.status(500).json({ error: "Error deleting Size" });
   }
 };
-
 
 const addColor = async (req, res) => {
   const { Color } = req.body;
@@ -1070,91 +982,7 @@ const deleteTag = async (req, res) => {
   }
 };
 
-// const addOrUpdateOccasionProduct = async (req, res) => {
-//   try {
-//     const { productId } = req.query;
-//     // console.log(req.body , "body")
-//     // console.log(req.files , "files")
-//     const {name, mrp, discount, category, tag, color, fabric, size, description,
-//        additionalInfo, status, stocks, sizeChart, occasionCategory,Minstocks,
-//     } = req.body; 
-//     // Validate required fields
-//     if ( !name || !mrp || !category || !stocks || req.files.length === 0 ) {
-//       // console.log(stocks);
-//       return res.status(400).json({ message: "Missing required fields!" });
-//     }
-
-//     // Check if the Occasion Category exists
-//     const categoryExists = await OccasionCategory.findById(occasionCategory);
-//     if (!categoryExists) {
-//       return res.status(404).json({ message: "Occasion Category not found!" });
-//     }
-
-//     // Calculate offer price if discount is provided
-//     let offerPrice = mrp;
-//     if (discount && discount > 0) {
-//       offerPrice = mrp - mrp * (discount / 100);
-//     }
-
-//     if (productId) {
-//       // Update existing product
-//       const updatedProduct = await OccProduct.findByIdAndUpdate(
-//         productId,
-//         {name, mrp, discount: discount || 0, offerPrice, category, tag, color, fabric, size,
-//            sizeChart, description, status,  additionalInfo,  stocks,  images,  occasionCategory,},
-//         { new: true }
-//       );
-
-//       if (!updatedProduct) {
-//         return res.status(404).json({ message: "Product not found!" });
-//       }
-
-//       return res.status(200).json({
-//         message: "Product updated successfully!",
-//         product: updatedProduct,
-//       });
-//     } else {
-//       // Create new product
-//       // console.log(sizeChart , images , req.files)
-//       const newProduct = new OccProduct({
-//         name,
-//         mrp,
-//         discount: discount || 0,
-//         offerPrice,
-//         category,
-//         tag,
-//         color : color.split(","), 
-//         fabric,
-//         size : size.split(","),
-//         sizeChart : req.files[0].filename,
-//         description,
-//         status,
-//         additionalInfo,
-//         stocks, 
-//         Minstocks,
-//         images : [req.files[1].filename , req.files[2].filename , req.files[3].filename , req.files[4].filename],
-//         occasionCategory,
-//       });
-
 //       const savedProduct = await newProduct.save();
-
-//       // Add product reference to the category
-//       await OccasionCategory.findByIdAndUpdate(occasionCategory, {
-//         $push: { products: savedProduct._id },
-//       });
-
-//       return res.status(201).json({
-//         message: "Product added successfully!",
-//         product: savedProduct,
-//       });
-//     }
-//   } catch (error) {
-//     console.log(error)
-//     res
-//       .status(500)
-//       .json({ message: "Error processing request", error: error.message });
-//   }
-// };
 
 const addOrUpdateOccasionProduct = async (req, res) => {
   try {
@@ -1272,230 +1100,14 @@ const addOrUpdateOccasionProduct = async (req, res) => {
   }
 };  
 
-// const addOrUpdateProductInCategory = async (req, res) => {
-//   const {
-//     name,
-//     mrp, 
-//     discount, 
-//     category, 
-//     tag,
-//     color,
-//     fabric,
-//     size,
-//     status,
-//     sizeChart,
-//     description,
-//     additionalInfo,
-//     stocks,
-//     Minstocks,
-//     productCategoryId,
-//   } = req.body;
-
-//   let offerPrice = mrp;
-//   if (discount && discount > 0) {
-//     offerPrice = mrp - mrp * (discount / 100);
-//   }
-//   const { productId } = req.query;
-//   try {
-//     if (productId) {
-//       // **UPDATE PRODUCT LOGIC**
-//       const existingProduct = await categoryProduct.findById(productId);
-//       if (!existingProduct) {
-//         return res.status(404).json({ error: "Product not found" });
-//       }
-
-//       // Update the product with the new values (only provided fields will be updated)
-//       const updatedProduct = await categoryProduct.findByIdAndUpdate(
-//         productId,
-//         {
-//           name,
-//           mrp,
-//           discount,
-//           offerPrice,
-//           category,
-//           images,
-//           tag,
-//           color,
-//           status,
-//           fabric,
-//           size,
-//           sizeChart,
-//           description,
-//           additionalInfo,
-//           stocks,
-//         },
-//         { new: true } // Return updated product
-//       );
-
-//       return res.status(200).json({
-//         message: "Product updated successfully",
-//         Product: updatedProduct,
-//       });
-//     } else {
-//       // **ADD NEW PRODUCT LOGIC**
-//       if (
-//         !name ||
-//         !mrp ||
-//         !category ||
-//         req.files.length === 0 ||
-//         !stocks ||
-//         !productCategoryId
-//       ) {
-//         return res
-//           .status(400)
-//           .json({ error: "All required fields must be filled" });
-//       }
-
-//       const productCategory = await ProCategory.findById(productCategoryId);
-//       if (!productCategory) {
-//         return res.status(404).json({ error: "Product Category not found" });
-//       }
-
-//       const newProduct = new categoryProduct({
-//         name,
-//         mrp,
-//         discount,
-//         offerPrice,
-//         category,
-//         images : [req.files[1].filename , req.files[2].filename , req.files[3].filename , req.files[4].filename],
-//         tag,
-//         color : color.split(","),
-//         status,
-//         fabric,
-//         size : size.split(","),
-//         sizeChart : req.files[0].filename,
-//         description,
-//         Minstocks,
-//         additionalInfo,
-//         stocks,
-//         productCategory: productCategoryId,
-//       });
-
 //       await newProduct.save();
 
 //       productCategory.products.push(newProduct._id);
 //       await productCategory.save();
 
-//       return res.status(201).json({
-//         message: "Product added successfully",
-//         Product: newProduct,
-//       });
-//     }
-//   } catch (error) {
-//     console.error(error);
-//     return res.status(500).json({ error: "Error processing product request" });
-//   }
-// };
-
-// const addOrUpdateProductInCategory1 = async (req, res) => {
-//   const {
-//     name,
-//     mrp,
-//     discount,
-//     category,
-//     tag,
-//     color,
-//     fabric,
-//     size,
-//     status,
-//     sizeChart,
-//     description,
-//     additionalInfo,
-//     stocks,
-//     Minstocks,
-//     productCategoryId,
-//   } = req.body;
-
 //   const { productId } = req.query;
 
-//   let offerPrice = mrp;
-//   if (discount && discount > 0) {
-//     offerPrice = mrp - mrp * (discount / 100);
-//   }
   
-//   try {
-//     const Booleanstatus = status === "active" ? true : false
-//     if (productId) {
-//       const existingProduct = await categoryProduct.findById(productId);
-//       if (!existingProduct) {
-//         return res.status(404).json({ error: "Product not found" });
-//       }
-//       const updatedFields = {};
-//       if (name !== undefined) updatedFields.name = name;
-//       if (mrp !== undefined) updatedFields.mrp = mrp;
-//       if (discount !== undefined) updatedFields.discount = discount;
-//       if (offerPrice !== undefined) updatedFields.offerPrice = offerPrice;
-//       if (category !== undefined) updatedFields.category = category;
-//       if (tag !== undefined) updatedFields.tag = tag;
-//       if (color !== undefined) updatedFields.color = color.split(",");
-//       if (fabric !== undefined) updatedFields.fabric = fabric;
-//       if (size !== undefined) updatedFields.size = size.split(",");
-//       if (status !== undefined) updatedFields.status = Booleanstatus
-//       if (description !== undefined) updatedFields.description = description;
-//       if (additionalInfo !== undefined) updatedFields.additionalInfo = additionalInfo;
-//       if (stocks !== undefined) updatedFields.stocks = stocks;
-//       if (Minstocks !== undefined) updatedFields.Minstocks = Minstocks;
-
-//       if (req.files && req.files.length > 0) {
-//         updatedFields.sizeChart = req.files[0]?.filename;
-//         updatedFields.images = req.files.slice(1).map((file) => file.filename);
-//       }
-
-//       const updatedProduct = await categoryProduct.findByIdAndUpdate(
-//         productId,
-//         updatedFields,
-//         { new: true, runValidators: true }
-//       );
-
-//       return res.status(200).json({
-//         message: "Product updated successfully",
-//         Product: updatedProduct,
-//       });
-//     } else {
-//       if (!name || !mrp || !category || req.files.length < 1 || !stocks || !productCategoryId) {
-//       // if (!name || !mrp || !category || req.files.length < 4 || !productCategoryId) {
-//         return res.status(400).json({ error: "All required fields must be filled" });
-//       }
-
-//       const productCategory = await ProCategory.findById(productCategoryId);
-//       if (!productCategory) {
-//         return res.status(404).json({ error: "Product Category not found" });
-//       }
-
-//       const newProduct = new categoryProduct({
-//         name,
-//         mrp,
-//         discount,
-//         offerPrice,
-//         category,
-//         images: req.files.slice(1).map((file) => file.filename),
-//         tag,
-//         color: color.split(","),
-//         status : Booleanstatus,
-//         fabric,
-//         size: size.split(","),
-//         sizeChart: req.files[0].filename,
-//         description,
-//         Minstocks,
-//         additionalInfo,
-//         stocks,
-//         productCategory: productCategoryId,
-//       });
-
-//       await newProduct.save();
-//       productCategory.products.push(newProduct._id);
-//       await productCategory.save();
-
-//       return res.status(201).json({
-//         message: "Product added successfully",
-//         Product: newProduct,
-//       });
-//     }
-//   } catch (error) {
-//     console.error("Product creation/update error:", error);
-//     return res.status(500).json({ error: "Error processing product request" });
-//   }
-// };
 
 const addOrUpdateProductInCategory = async (req, res) => {
   const {
@@ -1525,6 +1137,8 @@ const addOrUpdateProductInCategory = async (req, res) => {
   
   try {
     const Booleanstatus = status === "active" ? true : false;
+    const sizeChartFile = req.files?.find((file) => file.fieldname === "sizeChart");
+    const imageFiles = (req.files || []).filter((file) => file.fieldname === "image");
     const sizesArray = size ? size.split(",") : [];
     
     // Initialize stockBySize array with default quantities
@@ -1547,7 +1161,7 @@ const addOrUpdateProductInCategory = async (req, res) => {
       const updatedFields = {
         name: name || existingProduct.name,
         mrp: mrp || existingProduct.mrp,
-        discount: discount || existingProduct.discount,
+        discount: discount === undefined ? existingProduct.discount : discount || 0,
         offerPrice: offerPrice || existingProduct.offerPrice,
         category: category || existingProduct.category,
         tag: tag || existingProduct.tag,
@@ -1564,47 +1178,19 @@ const addOrUpdateProductInCategory = async (req, res) => {
         subcategory: productsubCategoryId || existingProduct.subcategory
       };
 
-      // Handle stockBySize updates
-      // if (sizesArray.length > 0) {
-      //   // Keep existing stock data for sizes that are still available
-      //   updatedFields.stockBySize = existingProduct.stockBySize.filter(item => 
-      //     sizesArray.includes(item.size)
-      //     .map(item => ({
-      //       size: item.size,
-      //       quantity: item.quantity,
-      //       minQuantity: Minstocks || item.minQuantity
-      //     })))
         
-      //   // Add new sizes with default quantity 0
-      //   sizesArray.forEach(size => {
-      //     if (!updatedFields.stockBySize.some(item => item.size === size)) {
-      //       updatedFields.stockBySize.push({
-      //         size,
-      //         quantity: 0,
-      //         minQuantity: Minstocks || 0
-      //       });
-      //     }
-      //   });
-      // }
 
-      // Handle file updates
-      if (req.files && req.files.length > 0) {
-        const previousSizeChart = existingProduct.sizeChart;
-        const previousImages = existingProduct.images;
-        updatedFields.sizeChart =
-          await uploadImage(req.files[0], "size-chart");
-        // Keep existing images unless new ones are uploaded
-        updatedFields.images = req.files.length > 1
-          ? await Promise.all(
-              req.files.slice(1).map((file) => uploadImage(file, "product"))
-            )
-          : existingProduct.images;
-        await Promise.all([
-          deleteImage(previousSizeChart),
-          ...(req.files.length > 1
-            ? previousImages.map((image) => deleteImage(image))
-            : []),
-        ]);
+      // Replace only the files that were uploaded
+      const replacedImages = [];
+      if (sizeChartFile) {
+        updatedFields.sizeChart = await uploadImage(sizeChartFile, "size-chart");
+        replacedImages.push(existingProduct.sizeChart);
+      }
+      if (imageFiles.length > 0) {
+        updatedFields.images = await Promise.all(
+          imageFiles.map((file) => uploadImage(file, "product"))
+        );
+        replacedImages.push(...(existingProduct.images || []));
       }
 
       const updatedProduct = await categoryProduct.findByIdAndUpdate(
@@ -1612,6 +1198,8 @@ const addOrUpdateProductInCategory = async (req, res) => {
         updatedFields,
         { new: true, runValidators: true }
       );
+
+      await Promise.all(replacedImages.map((image) => deleteImage(image)));
 
       return res.status(200).json({
         message: "Product updated successfully",
@@ -1623,13 +1211,12 @@ const addOrUpdateProductInCategory = async (req, res) => {
       const parsedSizes = size ? size.split(",").filter(Boolean) : [];
       
       if (!name || !mrp || !category || !productCategoryId || !productsubCategoryId || !size || parsedSizes.length === 0) {
-        console.log("req.body : " , req.body)
         return res.status(400).json({ 
           error: "Name, MRP, Category, Sizes and Category ID and Subcategory ID are required" 
         });
       }
 
-      if (req.files?.length < 1) {
+      if (!sizeChartFile || imageFiles.length === 0) {
         return res.status(400).json({ 
           error: "Please upload at least one product image and size chart" 
         });
@@ -1645,11 +1232,9 @@ const addOrUpdateProductInCategory = async (req, res) => {
         return res.status(404).json({ error: "Product SubCategory not found" });
       }
 
-      console.log("productSubCategory : " , productSubCategory)
-
-      const sizeChart = await uploadImage(req.files[0], "size-chart");
+      const sizeChart = await uploadImage(sizeChartFile, "size-chart");
       const images = await Promise.all(
-        req.files.slice(1).map((file) => uploadImage(file, "product"))
+        imageFiles.map((file) => uploadImage(file, "product"))
       );
       const newProduct = new categoryProduct({
         name,
@@ -1675,12 +1260,6 @@ const addOrUpdateProductInCategory = async (req, res) => {
       });
 
       await newProduct.save();
-
-      productCategory.products.push(newProduct._id);
-      await productCategory.save();
-      
-      productSubCategory.products.push(newProduct._id);
-      await productSubCategory.save(); 
 
       return res.status(201).json({
         message: "Product added successfully",
@@ -1967,30 +1546,9 @@ const getStockHistory = async (req, res) => {
   }
 };
 
-// const AbandonedCart = async (req, res) => {
-//   const { userId } = req.body;
-//   try {
-//     // Find the user by ID
-//     const user = await User.findById(userId);
-
-//     if (!user) {
-//       throw new Error("User not found");
-//     }
-
 //     const sevenDaysAgo = new Date();
 //     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 
-//     // Filter the cart items where addedAt is older than 7 days
-//     const oldCartItems = user.cart.filter(
-//       (item) => new Date(item.addedAt) < sevenDaysAgo
-//     );
-
-//     return res.status(200).json({ oldCartItems, user }); // Return the filtered cart items
-//   } catch (error) {
-//     console.error("Error fetching old cart items:", error);
-//     throw new Error("Error fetching old cart items");
-//   }
-// };
 const AbandonedCart = async (req, res) => {
   try {
     const sevenDaysAgo = new Date();
@@ -2021,53 +1579,96 @@ const AbandonedCart = async (req, res) => {
   }
 };
  
-const AdminLogin = async (req, res) => {
-  const { email, password } = req.body; 
-  try { 
-    const ADMIN_EMAIL = "admin@gmail.com";
-    const ADMIN_PASSWORD = "admin@123";
+const MIN_PASSWORD_LENGTH = 8;
+const BCRYPT_ROUNDS = 12;
 
-    if (email !== ADMIN_EMAIL || password !== ADMIN_PASSWORD) {
+const AdminLogin = async (req, res) => {
+  const email = String(req.body?.email || "").trim().toLowerCase();
+  const password = String(req.body?.password || "");
+
+  if (!email || !password) {
+    return res.status(400).json({ error: "Email and password are required" });
+  }
+
+  try {
+    const admin = await Admin.findOne({ email });
+    const passwordMatches =
+      admin?.passwordHash &&
+      (await bcrypt.compare(password, admin.passwordHash));
+
+    if (!passwordMatches) {
       return res.status(401).json({ error: "Invalid credentials" });
     }
- 
-    const token = jwt.sign({ role: "admin", email }, "your_secret_key", {
-      expiresIn: "7d", 
+
+    const token = await signToken({
+      role: "admin",
+      adminId: admin._id,
+      email: admin.email,
     });
 
-    return res.status(200).json({ message: "Login successful", token, email });
+    return res.status(200).json({ message: "Login successful", token, email: admin.email });
   } catch (error) {
     console.error("Admin login error:", error);
     return res.status(500).json({ error: "Internal server error" });
   }
 };
 
-//work on it
-const AdminUpdate = async (req, res) => { 
-  const { email } = req.query;   
-  const updatedData = req.body;
+// Requires protectAdmin: the admin is taken from the token, not the request body.
+const AdminChangePassword = async (req, res) => {
+  const currentPassword = String(req.body?.currentPassword || "");
+  const newPassword = String(req.body?.newPassword || "");
+
+  if (!currentPassword || !newPassword) {
+    return res.status(400).json({ error: "Current and new password are required" });
+  }
+  if (newPassword.length < MIN_PASSWORD_LENGTH) {
+    return res.status(400).json({
+      error: `New password must be at least ${MIN_PASSWORD_LENGTH} characters`,
+    });
+  }
 
   try {
-    // Find the admin by email and update the details
+    const admin = await Admin.findOne({ email: req.user.email });
+    const passwordMatches =
+      admin?.passwordHash &&
+      (await bcrypt.compare(currentPassword, admin.passwordHash));
+
+    if (!passwordMatches) {
+      return res.status(401).json({ error: "Current password is incorrect" });
+    }
+
+    admin.passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+    await admin.save();
+
+    return res.status(200).json({ message: "Password updated successfully" });
+  } catch (error) {
+    console.error("Admin change password error:", error);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+};
+
+const AdminUpdate = async (req, res) => {
+  const { email } = req.query;
+  // The password can only be changed through AdminChangePassword.
+  const { passwordHash, password, _id, ...updatedData } = req.body || {};
+
+  try {
     const updatedAdmin = await Admin.findOneAndUpdate(
       { email },
       { $set: updatedData },
-      { new: true, runValidators: true } // Returns updated document & ensures validation
+      { new: true, runValidators: true }
     );
 
     if (!updatedAdmin) {
       return res.status(404).json({ error: "Admin not found" });
     }
 
-    return res
-      .status(200)
-      .json({
-        message: "Admin details updated successfully",
-        admin: updatedAdmin,
-      });
+    return res.status(200).json({
+      message: "Admin details updated successfully",
+      admin: toPublicAdmin(updatedAdmin),
+    });
   } catch (error) {
     console.error("Error updating admin details:", error);
-    console.log("Error updating admin details:", error);
     return res.status(500).json({ error: "Internal server error" });
   }
 };
@@ -2075,6 +1676,7 @@ const AdminUpdate = async (req, res) => {
 module.exports = {
   AdminLogin,
   AdminUpdate,
+  AdminChangePassword,
   getAllUsers,
   addBanner, deleteBanner,
   getBanner,

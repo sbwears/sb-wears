@@ -1,13 +1,14 @@
 import React from "react";
 import ProductCard from "./ProductCard";
 
-const ProductList = ({ products = [], addToCart }) => {
+// Responsive grid of product cards. Pass onRemove to show a remove button on each card.
+const ProductList = ({ products = [], onRemove }) => {
   if (products.length === 0) return null;
 
   return (
-    <div className="grid grid-cols-1 gap-6 p-6 md:grid-cols-2 lg:grid-cols-3">
-      {products?.map((product) => (
-        <ProductCard key={product.id} product={product} addToCart={addToCart} />
+    <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+      {products.map((product) => (
+        <ProductCard key={product._id} product={product} onRemove={onRemove} />
       ))}
     </div>
   );

@@ -1,67 +1,73 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { FaCheckCircle, FaTimesCircle } from "react-icons/fa";
 import axios from "axios";
 import swal from "sweetalert";
+
+const REDIRECT_DELAY = 2500;
+const PENDING_RETRY_DELAY = 3000;
+const MAX_CHECKS = 20;
 
 const PaymentSuccess = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
   const transactionId = searchParams.get("transactionId");
-  const userId = searchParams.get("userID");
 
   const [paymentStatus, setPaymentStatus] = useState(null);
   const [paymentDetails, setPaymentDetails] = useState(null);
 
-  const checkPaymentStatus = useCallback(async () => {
-    try {
-      const url = `/api/user/checkPayment/${transactionId}/${userId}`;
-      const response = await axios.get(url);
-      console.log("Payment response : ", response);
-
-      if (response.status === 200) {
-        const paymentData = response.data.success;
-        setPaymentDetails(paymentData);
-
-        if (paymentData.status === "COMPLETED") {
-          localStorage.removeItem("basket");
-          setPaymentStatus("COMPLETED");
-          setTimeout(() => {
-            navigate(response.data.success.successUrl);
-          }, 2500);
-        } else {
-          setPaymentStatus("FAILED");
-          setTimeout(() => {
-            navigate(response.data.success.failedUrl);
-          }, 2500);
-        }
-      } else {
-        swal({
-          title: "Payment Verification Failed",
-          text: "Unable to verify your payment status. Please contact support.",
-          icon: "error",
-          button: "OK",
-        });
-      }
-    } catch (error) {
-      console.error("Error checking payment status:", error);
-      swal({
-        title: "Error!",
-        text: "Unable to verify payment status. Please try again.",
-        icon: "error",
-        button: "OK",
-      });
-    }
-  }, [navigate, transactionId, userId]);
-
   useEffect(() => {
-    if (transactionId && userId) {
-      checkPaymentStatus();
-    } else {
+    if (!transactionId) {
       navigate("/");
+      return undefined;
     }
-  }, [checkPaymentStatus, navigate, transactionId, userId]);
+
+    let timer;
+    let cancelled = false;
+
+    const showProblem = (title, text) =>
+      swal({ title, text, icon: "warning", button: "OK" });
+
+    const checkPaymentStatus = async (attempt) => {
+      try {
+        const response = await axios.get(`/api/user/checkPayment/${transactionId}`);
+        if (cancelled) return;
+
+        const payment = response.data.success;
+        setPaymentDetails(payment);
+
+        if (payment.status === "COMPLETED") {
+          setPaymentStatus("COMPLETED");
+          window.dispatchEvent(new Event("cartUpdated"));
+          timer = setTimeout(() => navigate("/account"), REDIRECT_DELAY);
+        } else if (payment.status === "FAILED") {
+          setPaymentStatus("FAILED");
+          timer = setTimeout(() => navigate("/checkout"), REDIRECT_DELAY);
+        } else if (attempt < MAX_CHECKS) {
+          timer = setTimeout(() => checkPaymentStatus(attempt + 1), PENDING_RETRY_DELAY);
+        } else {
+          showProblem(
+            "Payment still processing",
+            "Please don't pay again. Reload this page in a few minutes to see the result."
+          );
+        }
+      } catch (error) {
+        if (cancelled) return;
+        console.error("Error checking payment status:", error);
+        showProblem(
+          "Unable to verify payment",
+          "Please don't pay again. Reload this page to check the status."
+        );
+      }
+    };
+
+    checkPaymentStatus(1);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [navigate, transactionId]);
 
   return (
     <div className="flex justify-center items-center min-h-screen bg-gradient-to-r from-blue-100 via-indigo-100 to-purple-100 px-4">

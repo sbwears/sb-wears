@@ -11,7 +11,6 @@ export default function OccForm({
   onSuccess,
 }) {
 
-
   const [description, setDescription] = useState("");
   const [additionalInfo, setAdditionalInfo] = useState("");
   const [files, setFiles] = useState({
@@ -27,9 +26,6 @@ export default function OccForm({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [offerPrice, setOfferPrice] = useState(0);
-  // console.log("tags : " , tags)
-  // console.log("fabrics : " , fabrics)
-  // console.log("fabric : " , fabric)
 
     // Initialize form data with proper defaults
   const [formData, setFormData] = useState({
@@ -385,30 +381,6 @@ export default function OccForm({
             </select>
           </div>
 
-          {/* <div>
-            <label className="block text-sm font-medium mb-1">Tag</label>
-            <Dropdown
-              options={tags.map((tag) => ({ label: tag.Tag, value: tag.Tag }))}
-              value={formData.tag} 
-              onChange={(value) =>
-                  setFormData((prev) => ({ ...prev, tag: value }))
-                }
-                />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium mb-1">Fabric</label>
-            <Dropdown
-              options={fabrics.map((fabric) => ({
-                label: fabric.Fabric,
-                value: fabric.Fabric,
-              }))}
-              value={formData.fabric}
-              onChange={(value) =>
-                setFormData((prev) => ({ ...prev, fabric: value }))
-              } 
-            />
-          </div> */}
           <div>
             <label className="block text-sm font-medium mb-1">Tag</label>
             <select

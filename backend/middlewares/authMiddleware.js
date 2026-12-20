@@ -1,53 +1,50 @@
-const jwt = require("jsonwebtoken");
+const { verifyToken } = require("../utils/jwt");
 
-const protect = (req, res, next) => {
-  let token;
-
-  if (req.headers.authorization && req.headers.authorization.startsWith("Bearer")) {
-    try {
-      token = req.headers.authorization.split(" ")[1];
-      const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      req.user = decoded; 
-      next();
-    } catch (error) {
-      res.status(401).json({ message: "Not authorized, token failed" });
-    }
-  } else {
-    res.status(401).json({ message: "Not authorized, no token" });
-  }
+const readBearerToken = (req) => {
+  const header = req.headers.authorization || "";
+  return header.startsWith("Bearer ") ? header.slice(7) : null;
 };
 
-const verifyOtp = async (req, res) => {
-  const { phoneNumber, otp } = req.body;
+// Any signed-in user or admin.
+const protect = async (req, res, next) => {
+  const token = readBearerToken(req);
+  if (!token) {
+    return res.status(401).json({ message: "Not authorized, no token" });
+  }
 
   try {
-    const user = await User.findOne({ phoneNumber });
-    if (!user) {
-      return res.status(400).json({ message: "User not found" });
-    }
-
-    // Check if OTP has expired
-    if (user.otpExpires < Date.now()) {
-      return res.status(400).json({ message: "OTP has expired" });
-    }
-
-    // Verify OTP
-    if (user.otp !== otp) {
-      return res.status(400).json({ message: "Invalid OTP" });
-    }
-
-    // OTP is correct, proceed with user creation
-    // For example, you can save the user with additional fields like name, etc.
-    user.otp = undefined; // Clear OTP after successful verification
-    user.otpExpires = undefined; // Clear OTP expiration time
-    await user.save();
-
-    res.status(200).json({ message: "User signed up successfully" });
+    req.user = await verifyToken(token);
   } catch (error) {
-    res.status(500).json({ message: "Server error" });
+    return res.status(401).json({ message: "Not authorized, token failed" });
   }
+  return next();
 };
 
-module.exports = verifyOtp;
+// Signed-in admins only.
+const protectAdmin = (req, res, next) =>
+  protect(req, res, () => {
+    if (req.user?.role !== "admin") {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    return next();
+  });
+
+// Signed-in customers only. Handlers must use req.user.userId, never an id from the body.
+const protectCustomer = (req, res, next) =>
+  protect(req, res, () => {
+    if (!req.user?.userId) {
+      return res.status(403).json({ message: "Customer login required" });
+    }
+    return next();
+  });
+
+// True for an admin, or for the customer the data belongs to.
+const canAccessUser = (req, userId) =>
+  req.user?.role === "admin" ||
+  (Boolean(req.user?.userId) && String(req.user.userId) === String(userId));
 
 module.exports = protect;
+module.exports.protect = protect;
+module.exports.protectAdmin = protectAdmin;
+module.exports.protectCustomer = protectCustomer;
+module.exports.canAccessUser = canAccessUser;

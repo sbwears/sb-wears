@@ -94,6 +94,7 @@ const modelConfigs = {
       otpExpires: "otp_expires_at",
       shippingDetails: "shipping_details",
       phoneNumber: "phone_number",
+      googleId: "google_id",
       otpAttempts: "otp_attempts",
       firstName: "first_name",
       lastName: "last_name",
@@ -113,6 +114,7 @@ const modelConfigs = {
     table: "admins",
     fields: {
       socialMedia: "social_media",
+      passwordHash: "password_hash",
       createdAt: "created_at",
       updatedAt: "updated_at",
     },
@@ -158,6 +160,21 @@ const modelConfigs = {
   },
 };
 
+// Filled in from other tables when a document is read; not columns of its own table.
+const derivedFields = {
+  User: ["cart", "orders", "wishlist", "recentlyViewed"],
+  Title: ["categories"],
+  OccasionCategory: ["products"],
+  ProductCategory: ["products", "subcategories"],
+  CategoryProduct: ["stockBySize", "stockHistory"],
+};
+
+// Never included when a document is sent to a client.
+const privateFields = {
+  User: ["otp", "otpExpires", "otpAttempts", "googleId"],
+  Admin: ["passwordHash"],
+};
+
 const reverseFieldMap = (modelName) =>
   Object.fromEntries(
     Object.entries(modelConfigs[modelName].fields || {}).map(([key, value]) => [
@@ -197,6 +214,8 @@ const toRow = (modelName, document) => {
 
   delete row._id;
   delete row.__v;
+  delete row._modelName; // internal marker set by Document, not a column
+  (derivedFields[modelName] || []).forEach((field) => delete row[field]);
 
   Object.entries(fields).forEach(([field, column]) => {
     if (field in row) {
@@ -525,7 +544,7 @@ class Query {
     );
 
     if (this.selectFields) {
-      const fields = this.selectFields
+      const fields = `_id ${this.selectFields}`
         .split(/\s+/)
         .filter(Boolean)
         .filter((field) => field !== "-__v");
@@ -556,10 +575,10 @@ class Document {
     const modelName = this._modelName;
     const config = modelConfigs[modelName];
     const existing = this._id;
-    const payload = toRow(modelName, {
-      ...this,
-      updated_at: new Date().toISOString(),
-    });
+    const payload = toRow(modelName, this);
+    if (config.fields.updatedAt) {
+      payload.updated_at = new Date().toISOString();
+    }
 
     if (!existing) {
       this._id = randomUUID();
@@ -594,7 +613,9 @@ class Document {
   }
 
   toJSON() {
-    return this.toObject();
+    const object = this.toObject();
+    (privateFields[this._modelName] || []).forEach((field) => delete object[field]);
+    return object;
   }
 }
 

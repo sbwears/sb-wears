@@ -1,155 +1,6 @@
 // import { useState } from "react";
 // import React from "react";
 
-// export default function UserProfile() {
-//   const [selectedGender, setSelectedGender] = useState("Male");
-//   const [isEditing, setIsEditing] = useState(false);
-//   const [formData, setFormData] = useState({
-//     firstName: "",
-//     lastName: "",
-//     email: "akashg250804@gmail.com",
-//     contactNumber: "+918088133722",
-//     birthDate: { day: "", month: "", year: "" },
-//   });
-
-//   const handleInputChange = (e) => {
-//     const { name, value } = e.target;
-//     setFormData((prev) => ({
-//       ...prev,
-//       [name]: value,
-//     }));
-//   };
-//   const handleBirthDateChange = (e) => {
-//     const { name, value } = e.target;
-//     setFormData((prev) => ({
-//       ...prev,
-//       birthDate: {
-//         ...prev.birthDate,
-//         [name]: value,
-//       },
-//     }));
-//   };
-//   return (
-//     <div className="bg-white rounded-xl p-8 shadow-lg max-w-4xl relative ">
-//       <button
-//         className="absolute top-4 right-4 p-2    "
-//         onClick={() => setIsEditing((prev) => !prev)}
-//       >
-//         <EditIcon />
-//       </button>
-
-//       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-//         <div>
-//           <label className="block text-sm mb-2">First Name</label>
-//           <input
-//             type="text"
-//             name="firstName"
-//             placeholder="First Name"
-//             value={formData.firstName}
-//             onChange={handleInputChange}
-//             readOnly={!isEditing}
-//             className="w-full py-2  focus:outline-none border px-2  "
-//           />
-//         </div>
-
-//         <div>
-//           <label className="block text-sm mb-2">Last Name</label>
-//           <input
-//             type="text"
-//             name="lastName"
-//             placeholder="Last Name"
-//             value={formData.lastName}
-//             onChange={handleInputChange}
-//             readOnly={!isEditing}
-//             className="w-full py-2 border px-2  focus:outline-none "
-//           />
-//         </div>
-
-//         <div>
-//           <label className="block text-sm mb-2">Email</label>
-//           <input
-//             type="email"
-//             value={formData.email}
-//             readOnly
-//             className="w-full py-2 border px-2  focus:outline-none "
-//           />
-//         </div>
-
-//         <div>
-//           <label className="block text-sm mb-2">Contact Number</label>
-//           <input
-//             type="tel"
-//             value={formData.contactNumber}
-//             readOnly
-//             className="w-full py-2 border px-2  focus:outline-none "
-//           />
-//         </div>
-
-//         <div>
-//           <label className="block text-sm mb-2">Birthdate</label>
-//           <div className="flex gap-4 sm:flex-row flex-col">
-//             <input
-//               type="text"
-//               name="day"
-//               placeholder="DD"
-//               value={formData.birthDate.day}
-//               onChange={handleBirthDateChange}
-//               readOnly={!isEditing}
-//               className="w-full border p-3  focus:outline-none "
-//             />
-//             <input
-//               type="text"
-//               name="month"
-//               placeholder="MM"
-//               value={formData.birthDate.month}
-//               onChange={handleBirthDateChange}
-//               readOnly={!isEditing}
-//               className="w-full p-3 border  focus:outline-none "
-//             />
-//             <input
-//               type="text"
-//               name="year"
-//               placeholder="YYYY"
-//               value={formData.birthDate.year}
-//               onChange={handleBirthDateChange}
-//               readOnly={!isEditing}
-//               className="w-full p-3 border  focus:outline-none "
-//             />
-//           </div>
-//           <div>
-//             <label className="block text-sm mt-5 mb-2">Gender</label>
-//             <div className="flex gap-4 sm:flex-row flex-col">
-//               <GenderButton
-//                 text="Male"
-//                 selected={selectedGender === "Male"}
-//                 onClick={() => isEditing && setSelectedGender("Male")}
-//               />
-//               <GenderButton
-//                 text="Female"
-//                 selected={selectedGender === "Female"}
-//                 onClick={() => isEditing && setSelectedGender("Female")}
-//               />
-//               <GenderButton
-//                 text="Other"
-//                 selected={selectedGender === "Other"}
-//                 onClick={() => isEditing && setSelectedGender("Other")}
-//               />
-//             </div>
-//           </div>
-//         </div>
-//       </div>
-
-//       {isEditing && (
-//         <button
-//           className="mt-6 bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600"
-//           onClick={() => setIsEditing(false)}
-//         >
-//           Save
-//         </button>
-//       )}
-//     </div>
-//   );
-// }
 import { useState, useEffect } from "react";
 import axios from "axios";
 import { toast, ToastContainer } from "react-toastify";
@@ -225,7 +76,6 @@ export default function UserProfile() {
 
         const response = await axios.get(`/api/users/user/${userId}`); 
         const userData = response.data;
-        console.log("userData : " , userData)
         // Format date for display
         let formattedDob = { day: "", month: "", year: "" };
         if (userData.dob) {
@@ -307,14 +157,13 @@ export default function UserProfile() {
       };
       // if(formData.dob.day )
 
-      const res = await axios.post("/api/users/update/user", {
+      await axios.post("/api/users/update/user", {
         userId,
         ...updateData
       });
 
       setIsEditing(false);
       toast.success("Profile Updated Successfully")
-      console.log("res : " , res)
       // Optionally show success message
     } catch (err) {
       setError(err.message);

@@ -2,7 +2,7 @@ const express = require("express");
 const router = express.Router();
 const multer = require("multer");
 const { 
-    reqOTP , verifyOTP, updateUser,AdminDetails,
+    reqOTP , verifyOTP, getGoogleConfig, googleLogin, updateUser,AdminDetails,
     getAllProductsFromAllOccasionCategories,
     getOccasionWithCategoriesAndProducts ,
     getAllProductsFromAllCategories, 
@@ -14,6 +14,7 @@ const {
     getAllContacts,
     updateProductStatus
   } = require("../controllers/User/userController");  
+const { protect, protectAdmin, protectCustomer } = require("../middlewares/authMiddleware");
 const subcategoryController = require("../controllers/Admin/productSubcategory.js");
 
 const {
@@ -39,6 +40,7 @@ const {
      AbandonedCart,
      AdminLogin, getCategoryProducts,
      AdminUpdate,
+     AdminChangePassword,
      getOccCategoryProducts,
      getUser,
      deleteBanner,
@@ -70,95 +72,90 @@ const upload = multer({
   },
 });
 
-
 // router.get("/api/users", getUsers);
 // router.post("/api/users", signupUser);
 
-router.post("/banner", upload.any(),  addBanner);
+router.post("/banner", protectAdmin, upload.any(),  addBanner);
 router.get("/banner", getBanner);
-router.delete("/banner/:bannerId", deleteBanner);
+router.delete("/banner/:bannerId", protectAdmin, deleteBanner);
 
-router.post("/occasion/title", addOrUpdateTitle);
+router.post("/occasion/title", protectAdmin, addOrUpdateTitle);
 router.get("/occasion/title", getTitle);
-router.delete("/occasion/title/:titleId", deleteTitle);
+router.delete("/occasion/title/:titleId", protectAdmin, deleteTitle);
 
-router.post("/occasion/category", upload.any(), addOrUpdateOccCategory);
+router.post("/occasion/category", protectAdmin, upload.any(), addOrUpdateOccCategory);
 router.get("/occasion/category", getOccCategory);
-router.delete("/occasion/category/:OccCategoryId", deleteOccCategory);
-
-// router.post("/product/category", upload.any(), addOrUpdateProCategory);
-// router.get("/product/category", getProCategory);
-// router.get("/product/category/single/:id", getProCategoryById);
-// router.delete("/product/category/:ProCategoryId", deleteProCategory);
+router.delete("/occasion/category/:OccCategoryId", protectAdmin, deleteOccCategory);
 
 // routes/category.js
-router.post("/product/category", upload.any(), addOrUpdateProCategory);
-router.post("/product/category/:id", upload.any(), addOrUpdateProCategory); // Update endpoint
+router.post("/product/category", protectAdmin, upload.any(), addOrUpdateProCategory);
+router.post("/product/category/:id", protectAdmin, upload.any(), addOrUpdateProCategory); // Update endpoint
 router.get("/product/category", getProCategory);
 router.get("/product/category/single/:id", getProCategoryById);
-router.delete("/product/category/:ProCategoryId", deleteProCategory);
+router.delete("/product/category/:ProCategoryId", protectAdmin, deleteProCategory);
 
-router.post("/productManagement/size", addSize);
-router.put("/productManagement/size", updateSize);
+router.post("/productManagement/size", protectAdmin, addSize);
+router.put("/productManagement/size", protectAdmin, updateSize);
 router.get("/productManagement/size", getSize);
-router.delete("/productManagement/size/:id", deleteSize);
+router.delete("/productManagement/size/:id", protectAdmin, deleteSize);
 
-router.post("/productManagement/color", addColor);
+router.post("/productManagement/color", protectAdmin, addColor);
 router.get("/productManagement/color", getColor);
-router.put("/productManagement/color", updateColor);     
-router.delete("/productManagement/color/:id", deleteColor); 
+router.put("/productManagement/color", protectAdmin, updateColor);     
+router.delete("/productManagement/color/:id", protectAdmin, deleteColor); 
 
-router.post("/productManagement/fabric", addFabric);
+router.post("/productManagement/fabric", protectAdmin, addFabric);
 router.get("/productManagement/fabric", getFabric);
-router.put("/productManagement/fabric", updateFabric);
-router.delete("/productManagement/fabric/:id", deleteFabric);
+router.put("/productManagement/fabric", protectAdmin, updateFabric);
+router.delete("/productManagement/fabric/:id", protectAdmin, deleteFabric);
 
-
-router.post("/productManagement/tag", addTag);
+router.post("/productManagement/tag", protectAdmin, addTag);
 router.get("/productManagement/tag", getTag);
-router.put("/productManagement/tag/:id", updateTag);
-router.delete("/productManagement/tag/:id", deleteTag);
+router.put("/productManagement/tag/:id", protectAdmin, updateTag);
+router.delete("/productManagement/tag/:id", protectAdmin, deleteTag);
 
-
-router.post("/occasion/product", upload.any(), addOrUpdateOccasionProduct);
+router.post("/occasion/product", protectAdmin, upload.any(), addOrUpdateOccasionProduct);
 router.get("/occasion/product", getAllProductsFromAllOccasionCategories);
 
-router.post("/category/product", upload.any(), addOrUpdateProductInCategory); 
+router.post("/category/product", protectAdmin, upload.any(), addOrUpdateProductInCategory); 
 // router.put("/category/product/:productId", addOrUpdateProductInCategory); 
 router.get("/category/product", getAllProductsFromAllCategories); 
 router.get("/category/product/:id", getProductByID); 
-router.delete("/category/product/:id", deleteProduct);
+router.delete("/category/product/:id", protectAdmin, deleteProduct);
 
-router.post("/update/occasion/stock" , updateOccasionStock)
-router.post("/update/category/stock" , updateCategoryStock) 
+router.post("/update/occasion/stock", protectAdmin, updateOccasionStock)
+router.post("/update/category/stock", protectAdmin, updateCategoryStock) 
 
 // New Get products with stock information
-router.get('/products/stock', getProductsWithStock);
+router.get('/products/stock', protectAdmin, getProductsWithStock);
 
 // Get specific product stock
 router.get('/products/:productId/stock', getProductStock);
 
 // Update stock
-router.post('/products/:productId/stock', updateStock);
+router.post('/products/:productId/stock', protectAdmin, updateStock);
 
 // Get stock history
-router.get('/products/:productId/stock-history', getStockHistory);
+router.get('/products/:productId/stock-history', protectAdmin, getStockHistory);
 
 router.post("/auth/request-otp" , reqOTP)
 router.post("/auth/verify-otp" , verifyOTP)
-router.post("/user/update" , updateUser)
+router.get("/auth/google", getGoogleConfig)
+router.post("/auth/google", googleLogin)
+router.post("/user/update", protectCustomer, updateUser)
 
-router.get("/user/:id" , getUser)
-router.post("/update/user" , updateUser)
-router.get("/getAllusers" , getAllUsers)
+router.get("/user/:id", protect, getUser)
+router.post("/update/user", protectCustomer, updateUser)
+router.get("/getAllusers", protectAdmin, getAllUsers)
 
-router.post("/cart/add" , AddToCart)
-router.post("/cart/remove" , RemoveFromCart)
-router.get("/cart/abandoned" , AbandonedCart)
+router.post("/cart/add", protectCustomer, AddToCart)
+router.post("/cart/remove", protectCustomer, RemoveFromCart)
+router.get("/cart/abandoned", protectAdmin, AbandonedCart)
 
 router.post("/login", AdminLogin)
-router.post("/update", AdminUpdate)
-router.post("/details", AdminDetails)
+router.post("/update", protectAdmin, AdminUpdate)
+router.post("/change-password", protectAdmin, AdminChangePassword)
+router.post("/details", protectAdmin, AdminDetails)
 
 // router.get("titles/category/:categoryId" , getCategoryProducts)
 // router.get("/occasion/category/:categoryId" , getOccCategoryProducts)
@@ -167,21 +164,21 @@ router.get("/category/:categoryId" , getCategoryProducts)
 router.get("/occasion/category/:categoryId" , getOccCategoryProducts)
 
 //subcategory
-router.post("/subcategory", upload.any(), subcategoryController.createSubcategory);
+router.post("/subcategory", protectAdmin, upload.any(), subcategoryController.createSubcategory);
 router.get("/subcategory", subcategoryController.getAllSubcategories);
 router.get("/subcategory/:id", subcategoryController.getSubcategoryById);
-router.put("/subcategory/:id", upload.any(),  subcategoryController.updateSubcategory);
-router.delete("/subcategory/:id", subcategoryController.deleteSubcategory);
+router.put("/subcategory/:id", protectAdmin, upload.any(),  subcategoryController.updateSubcategory);
+router.delete("/subcategory/:id", protectAdmin, subcategoryController.deleteSubcategory);
 
 //contactus
 router.post("/contactus" , createContactUs)
-router.get("/contactus" , getAllContacts)
+router.get("/contactus", protectAdmin, getAllContacts)
 
 // Contact routes
-router.post("/contact", createContact);
+router.post("/contact", protectAdmin, createContact);
 router.get("/contact", getContact);
-router.put("/contact/:id", updateContact);
+router.put("/contact/:id", protectAdmin, updateContact);
 
-router.put("/category/product/:productId/status", updateProductStatus);
+router.put("/category/product/:productId/status", protectAdmin, updateProductStatus);
 
 module.exports = router; 

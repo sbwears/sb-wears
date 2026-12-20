@@ -8,81 +8,15 @@ const
 
 } = require("../../models/userModel");   
 
-const {Admin } = require("../../models/adminModel")
-
-const jwt = require("jsonwebtoken");
-const HARD_CODED_OTP = "1234";
-require("dotenv").config();
-const multer = require("multer");
+const { Admin, toPublicAdmin } = require("../../models/adminModel");
+const { signToken } = require("../../utils/jwt");
+const { googleClientId, verifyGoogleToken } = require("../../utils/googleAuth");
 const { deleteImage } = require("../../utils/imageStorage");
-// const cors = require("cors");
-// app.use(cors());
-// app.use(express.json());
 
-// Configure Multer Storage
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, "uploads/");
-  },
-  filename: (req, file, cb) => {
-    cb(null, `${Date.now()}-${file.originalname}`);
-  },
-});
+const CUSTOMER_SESSION = "50d";
 
-const upload = multer({ storage });
-
-// const reqOTP = async (req, res) => {
-//   const { phoneNumber } = req.body;
-//   if (!phoneNumber) return res.status(400).json({ error: "Phone number is required" });
-
-//   try {
-//     let user = await User.findOne({ phoneNumber });
-
-//     // If user doesn't exist, create a new one
-//     if (!user) {
-//       user = new User({ phoneNumber });
-//     }
-
-//     // Assign hardcoded OTP
-//     user.otp = HARD_CODED_OTP;
-//     user.otpExpires = new Date(Date.now() + 5 * 60 * 1000); // Valid for 5 minutes
-//     await user.save();
-
-//     res.status(200).json({ message: `OTP sent successfully`, otp: HARD_CODED_OTP }); // OTP visible for testing
-//   } catch (error) {
-//     console.error("Error in OTP request:", error);
-//     res.status(500).json({ error: "Server error" });
-//   }
-// } 
- 
-// const verifyOTP =  async (req, res) => {
-//   const { phoneNumber, otp } = req.body;
-//   if (!phoneNumber || !otp) return res.status(400).json({ error: "Phone number and OTP are required" });
-
-//   try {
-//     const user = await User.findOne({ phoneNumber });
-//     if (!user) return res.status(400).json({ error: "User not found" });
-
-//     // Check if OTP is correct
-//     if (otp !== HARD_CODED_OTP) {
-//       return res.status(400).json({ error: "Invalid OTP" });
-//     }
-
-//     // Generate JWT Token
-//     const token = jwt.sign({ userId: user._id, phoneNumber }, process.env.JWT_SECRET, { expiresIn: "7d" });
-
-//     // Clear OTP after successful login
-//     user.otp = '1234';
-//     user.email = undefined,
-//     user.otpExpires = Date.now();
-//     await user.save();
-
-//     res.status(200).json({ message: "Login successful", token, user });
-//   } catch (error) {
-//     console.error("Error in OTP verification:", error);
-//     res.status(500).json({ error: "Server error" });
-//   }
-// }
+const signCustomerToken = (user) =>
+  signToken({ userId: user._id }, CUSTOMER_SESSION);
 
 const generateOTP = () => {
   return Math.floor(1000 + Math.random() * 9000).toString(); // Generates 4-digit OTP
@@ -96,6 +30,12 @@ const reqOTP = async (req, res) => {
     let user = await User.findOne({ phoneNumber });
 
     if (!user) {
+      // New accounts are created with Google, once that has been set up.
+      if (googleClientId()) {
+        return res.status(404).json({
+          error: "No account uses this number. New here? Continue with Google.",
+        });
+      }
       user = new User({ phoneNumber });
     }
 
@@ -138,13 +78,7 @@ const verifyOTP = async (req, res) => {
       return res.status(400).json({ error: "Invalid OTP" });
     }
 
-    // Generate JWT Token (valid for 7 days)
-    const token = jwt.sign(
-      { userId: user._id, phoneNumber }, 
-      // process.env.JWT_SECRET, 
-      "SBWEARS&PARNETS@789",
-      { expiresIn: "7d" }
-    );
+    const token = await signCustomerToken(user);
 
     // Instead of setting to undefined, set to empty/null values
     user.otp = null;
@@ -162,28 +96,62 @@ const verifyOTP = async (req, res) => {
   }
 };
 
-// const updateUser = async (req, res) => {
-//   try { 
-//       const {userId} = req.query; 
-//       const {updatedData} = req.body;   
+// The client id is public; the login window needs it to show Google's button.
+const getGoogleConfig = (req, res) =>
+  res.status(200).json({ clientId: googleClientId() || null });
 
-//       const updatedUser = await User.findByIdAndUpdate(userId, updatedData, { new: true });
+const findOrCreateGoogleUser = async (profile) => {
+  const googleId = profile.sub;
+  const existing = await User.findOne({ googleId });
+  if (existing) return existing;
 
-//       return res.status(200).json({ message: "User details updated", user: updatedUser });
-//   } catch (error) {
-//       return res.status(500).json({ message: "Server error", error: error.message });
-//   }
-// }
+  try {
+    // Not matched to phone accounts by email: emails typed into a profile are
+    // unverified, so that would let someone else claim this login.
+    return await User.create({
+      googleId,
+      email: profile.email_verified ? profile.email : null,
+      firstName: profile.given_name || profile.name || null,
+      lastName: profile.family_name || null,
+    });
+  } catch (error) {
+    // Two sign-ups at once: the other one created the account.
+    const created = await User.findOne({ googleId });
+    if (created) return created;
+    throw error;
+  }
+};
+
+const googleLogin = async (req, res) => {
+  if (!googleClientId()) {
+    return res.status(503).json({ error: "Google login is not set up yet" });
+  }
+
+  let profile;
+  try {
+    profile = await verifyGoogleToken(req.body?.credential);
+  } catch (error) {
+    console.error("Google login rejected:", error.message);
+    return res.status(401).json({ error: "Google login failed. Please try again." });
+  }
+
+  try {
+    const user = await findOrCreateGoogleUser(profile);
+    return res.status(200).json({
+      message: "Login successful",
+      token: await signCustomerToken(user),
+      user,
+    });
+  } catch (error) {
+    console.error("Error in Google login:", error);
+    return res.status(500).json({ error: "Server error" });
+  }
+};
 
 const updateUser = async (req, res) => {
   try { 
-    const { userId } = req.body;
+    const { userId } = req.user;
     const updatedData = req.body;
-
-    // Validate user ID
-    if (!userId) {
-      return res.status(400).json({ message: "User ID is required" });
-    }
 
     // Partial update logic
     const updateObject = {};
@@ -244,16 +212,13 @@ const AdminDetails = async (req, res) => {
       return res.status(404).json({ error: "Admin not found" });
     }
 
-    return res.status(200).json({ message: "Admin details retrieved successfully", admin });
+    return res.status(200).json({ message: "Admin details retrieved successfully", admin: toPublicAdmin(admin) });
 
   } catch (error) {
     console.error("Error fetching admin details:", error);
     return res.status(500).json({ error: "Internal server error" });
   }
 };
-
-
-
 
 const getAllProductsFromAllOccasionCategories = async (req, res) => {
   try {
@@ -327,9 +292,6 @@ const getProductByID = async (req, res) => {
   }
 };
 
-
-
-
 const deleteProduct = async (req, res) => {
   const { id } = req.params;
   try {
@@ -337,11 +299,11 @@ const deleteProduct = async (req, res) => {
     if (!category) {
       return res.status(404).json({ error: "Product not found" });
     } 
+    await categoryProduct.findByIdAndDelete(id);
     await Promise.all([
       deleteImage(category.sizeChart),
-      ...category.images.map((image) => deleteImage(image)),
+      ...(category.images || []).map((image) => deleteImage(image)),
     ]);
-    await categoryProduct.findByIdAndDelete(id); 
     return res.status(200).json({ message: "Product deleted successfully" });
   } catch (error) {
     console.error("Error deleting Product:", error);
@@ -375,7 +337,12 @@ const getOccasionWithCategoriesAndProducts = async (req, res) => {
 };
 
 const AddToCart = async (req, res) => {
-  const { userId, productId, size, quantity = 1 } = req.body;
+  const { userId } = req.user;
+  const { productId, size, quantity = 1 } = req.body;
+
+  if (!productId || !Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
+    return res.status(400).json({ error: "Invalid product or quantity" });
+  }
 
   try {
     const user = await User.findById(userId);
@@ -415,7 +382,12 @@ const AddToCart = async (req, res) => {
 };
 
 const RemoveFromCart = async (req, res) => {
-  const { userId, productId, size, removeAll = false } = req.body;
+  const { userId } = req.user;
+  const { productId, size, removeAll = false } = req.body;
+
+  if (!productId) {
+    return res.status(400).json({ error: "Product is required" });
+  }
 
   try {
     const user = await User.findById(userId);
@@ -448,31 +420,14 @@ const RemoveFromCart = async (req, res) => {
   }
 };
     
-// const AddToCart = async (req, res) => {
-//   const { userId, productId, size, quantity = 1 } = req.body;
-//   console.log("Received IDs - User:", userId, "Product:", productId); // Add this line
 
-//   try {
-//     const user = await User.findById(userId);
-//     const product = await categoryProduct.findById(productId); 
-
-//     if (!user) {
-//       console.log("User not found with ID:", userId);
-//       return res.status(404).json({ error: "User not found" });
-//     }
-//     if (!product) {
-//       console.log("Product not found with ID:", productId);
-//       return res.status(404).json({ error: "Product not found" });
-//     }
-//     // ... rest of your code
-//   } catch (error) {
-//     console.log("Add to cart error:", error);
-//     return res.status(500).json({ error: "Internal Server Error" });
-//   }
-// };
 const createContactUs = async (req, res) => {
   try {
-    const contact = new ContactUs(req.body);
+    const { name, email, phone, message } = req.body;
+    if (![name, email, message].every((value) => typeof value === "string" && value.trim())) {
+      return res.status(400).json({ error: "Name, email and message are required" });
+    }
+    const contact = new ContactUs({ name, email, phone, message });
     await contact.save();
     res.status(201).json({ message: "Contact message submitted successfully." });
   } catch (err) {
@@ -494,7 +449,6 @@ const getAllContacts = async (req, res) => {
 // import CategoryProduct from "../models/CategoryProduct.js"; // Adjust path to your model
 
 const updateProductStatus = async (req, res) => {
-  console.log("Req : " , req)
   try {
     const { productId } = req.params;
     const { status } = req.body;
@@ -527,7 +481,7 @@ const updateProductStatus = async (req, res) => {
 module.exports = 
 { 
   createContactUs,getAllContacts,
-  reqOTP , verifyOTP, updateUser, AdminDetails,
+  reqOTP , verifyOTP, getGoogleConfig, googleLogin, updateUser, AdminDetails,
   getAllProductsFromAllOccasionCategories,
   getOccasionWithCategoriesAndProducts , 
   getAllProductsFromAllCategories, 
@@ -535,12 +489,4 @@ module.exports =
   AddToCart,RemoveFromCart,getProductByID,
   updateProductStatus
 };
-
-
-
-
-
-
-
-
 
