@@ -1,17 +1,37 @@
-const app = require("../backend/index");
-const connectDB = require("../backend/config/db");
+// The API cannot start without these. Only their names are ever reported.
+const REQUIRED_SETTINGS = [
+  "SUPABASE_URL",
+  "SUPABASE_SERVICE_ROLE_KEY",
+  "JWT_SECRET",
+  "PHONEPE_CLIENT_ID",
+  "PHONEPE_CLIENT_SECRET",
+];
 
-let connectionPromise;
+let startup;
+
+// The backend is loaded here, not at the top of the file, so that a startup
+// failure is answered and logged instead of crashing the function.
+const start = async () => {
+  const app = require("../backend/index");
+  const missing = REQUIRED_SETTINGS.filter((name) => !process.env[name]);
+  if (missing.length) throw new Error(`Missing settings: ${missing.join(", ")}`);
+  await require("../backend/config/db")();
+  return app;
+};
 
 module.exports = async (request, response) => {
+  let app;
   try {
-    connectionPromise ||= connectDB();
-    await connectionPromise;
-    return app(request, response);
+    startup ||= start();
+    app = await startup;
   } catch (error) {
-    console.error(`Database connection failed: ${error.message}`);
+    startup = undefined; // try again on the next request
+    console.error("API failed to start:", error);
     return response.status(500).json({
-      error: "Database connection failed",
+      error: "API failed to start",
+      missingSettings: REQUIRED_SETTINGS.filter((name) => !process.env[name]),
+      code: error.code || error.name || "DATABASE_CONNECTION_FAILED",
     });
   }
+  return app(request, response);
 };
