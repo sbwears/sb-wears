@@ -5,21 +5,38 @@ const { CheckoutError, buildOrderFromCart, createPaidOrder } = require("../../ut
 
 const { StandardCheckoutClient, Env, CreateSdkOrderRequest } = require("pg-sdk-node");
 
-const clientId = requireEnv("PHONEPE_CLIENT_ID");
-const clientSecret = requireEnv("PHONEPE_CLIENT_SECRET");
-const clientVersion = Number(process.env.PHONEPE_CLIENT_VERSION || 1);
-const env =
-  (process.env.PHONEPE_ENV || "PRODUCTION").toUpperCase() === "SANDBOX"
-    ? Env.SANDBOX
-    : Env.PRODUCTION;
-const siteUrl = (process.env.SITE_URL || "https://sbwears.com").replace(/\/$/, "");
 
-const client = StandardCheckoutClient.getInstance(
-  clientId,
-  clientSecret,
-  clientVersion,
-  env
-);
+const siteUrl = (process.env.SITE_URL || "https://sbwears.com")
+  .replace(/\/$/, "");
+
+// Initialize PhonePe only when a payment operation needs it.
+let phonePeClient;
+
+const getPhonePeClient = () => {
+  if (phonePeClient) return phonePeClient;
+
+  const clientId = requireEnv("PHONEPE_CLIENT_ID");
+  const clientSecret = requireEnv("PHONEPE_CLIENT_SECRET");
+
+  const clientVersion = Number(
+    process.env.PHONEPE_CLIENT_VERSION || 1
+  );
+
+  const env =
+    (process.env.PHONEPE_ENV || "PRODUCTION").toUpperCase() === "SANDBOX"
+      ? Env.SANDBOX
+      : Env.PRODUCTION;
+
+  phonePeClient = StandardCheckoutClient.getInstance(
+    clientId,
+    clientSecret,
+    clientVersion,
+    env
+  );
+
+  return phonePeClient;
+};
+
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -39,7 +56,8 @@ const parseOrder = (transaction) => {
 const settlePayment = async (transaction) => {
   if (transaction.orderId) return transaction;
 
-  const { state, amount } = await client.getOrderStatus(transaction._id);
+  const { state, amount } = await getPhonePeClient().getOrderStatus(
+  transaction._id);
   const changes = { status: state, updated_at: new Date().toISOString() };
 
   if (state === "COMPLETED") {
@@ -90,7 +108,7 @@ class Transaction {
         .redirectUrl(`${siteUrl}/PaymentSuccess?transactionId=${merchantOrderId}`)
         .build();
 
-      const response = await client.pay(paymentRequest);
+      const response = await getPhonePeClient().pay(paymentRequest);
       if (!response.redirectUrl) {
         console.error("Invalid PhonePe response:", response);
         return res.status(500).json({ error: "PhonePe did not return a URL" });
