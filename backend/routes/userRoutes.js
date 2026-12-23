@@ -29,7 +29,8 @@ const {
     addBanner , getBanner , 
     addTitle , getTitle , 
     addOccCategory , getOccCategory ,
-    addProCategory , getProCategory ,
+    addProCategory , getProCategory,
+     getHomepageCategories,
     addSize , getSize ,
     addColor , getColor ,
     addFabric , getFabric ,
@@ -91,6 +92,7 @@ router.delete("/occasion/category/:OccCategoryId", protectAdmin, deleteOccCatego
 router.post("/product/category", protectAdmin, upload.any(), addOrUpdateProCategory);
 router.post("/product/category/:id", protectAdmin, upload.any(), addOrUpdateProCategory); // Update endpoint
 router.get("/product/category", getProCategory);
+router.get("/product/category/homepage", getHomepageCategories);
 router.get("/product/category/single/:id", getProCategoryById);
 router.delete("/product/category/:ProCategoryId", protectAdmin, deleteProCategory);
 

@@ -18,6 +18,7 @@ const { canAccessUser } = require("../../middlewares/authMiddleware");
 const bcrypt = require("bcryptjs"); 
 const { ProductSubcategory } = require('../../models/ProductSubcategory');
 const { uploadImage, deleteImage } = require("../../utils/imageStorage");
+const { supabase } = require("../../models/supabaseModel");
 
 // const getUser = async (req, res) => {
 //   const { id } = req.params;
@@ -596,6 +597,34 @@ const getProCategory = async (req, res) => {
     return res.status(500).json({ error: "Error fetching Product Categories" });
   }
 };
+
+const getHomepageCategories = async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from("product_categories")
+      .select("id, name, image");
+
+    if (error) {
+      throw error;
+    }
+
+    const categories = (data || []).map((category) => ({
+      _id: category.id,
+      Category: category.name,
+      image: category.image,
+    }));
+
+    return res.status(200).json(categories);
+  } catch (error) {
+    console.error("Error fetching homepage categories:", error);
+
+    return res.status(500).json({
+      error: "Error fetching homepage categories",
+    });
+  }
+};
+
+
 
 const getProCategoryById = async (req, res) => {
   try {
@@ -1689,6 +1718,7 @@ module.exports = {
   addProCategory,
   addOrUpdateProCategory,
   getProCategory,
+  getHomepageCategories,
   getProCategoryById,
   deleteProCategory,
   addSize,
