@@ -20,6 +20,7 @@ import Login from "./Admin/Pages/Login.jsx";
 import Dashboard from "./Admin/Pages/Dashboard.jsx";
 import SubCategory from "./Pages/SubCategory.jsx";
 import PaymentSuccess from "./Pages/PaymentSuccess.jsx";
+import Department from "./Pages/Department.jsx";
 
 // Pages that show the shared Navbar above their content.
 // (Home and product pages add the Navbar themselves.)
@@ -56,6 +57,7 @@ function App() {
           <Route path="/contact" element={<><Contact /> <Footer /> </>} />
           <Route path="/productsList" element={<><ProductsListing /> <Footer /> </>} />
           <Route path="/subcategory" element={<><SubCategory /> <Footer /> </>} />
+          <Route path="/shop/:department" element={<><Navbar /><Department /> <Footer /> </>} />
           <Route path="/product/:id" element={<><Navbar /><ProductPage /> <Footer /> </>} />
           <Route path="/account" element={<><Profile /> <Footer /> </>} />
           <Route path="/PaymentSuccess" element={<><PaymentSuccess /> <Footer /> </>} />
