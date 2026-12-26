@@ -20,6 +20,8 @@ import Login from "./Admin/Pages/Login.jsx";
 import Dashboard from "./Admin/Pages/Dashboard.jsx";
 import SubCategory from "./Pages/SubCategory.jsx";
 import PaymentSuccess from "./Pages/PaymentSuccess.jsx";
+import ComingSoon from "./Pages/ComingSoon.jsx";
+import { COMING_SOON, OPEN_PATHS } from "./siteMode";
 
 // Pages that show the shared Navbar above their content.
 // (Home and product pages add the Navbar themselves.)
@@ -33,6 +35,9 @@ function Layout({ children }) {
   useEffect(() => {
     if (navigationType !== "POP") window.scrollTo(0, 0);
   }, [location.pathname, navigationType]);
+
+  const isOpenPath = OPEN_PATHS.some((path) => location.pathname.startsWith(path));
+  if (COMING_SOON && !isOpenPath) return <ComingSoon />;
 
   return (
     <>
