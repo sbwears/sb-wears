@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { departmentOfCategory } from "../data/departments";
+import { resolveImageUrl } from "./imageUrl";
 
 // Last catalog loaded during this visit. Pages show it straight away and then
 // load the catalog again, so products the admin just added appear without a
@@ -26,6 +27,7 @@ const load = async () => {
     (subcategory) => ({
       id: subcategory._id,
       name: subcategory.name,
+      image: subcategory.image,
       categoryId: subcategory.parentCategory?._id ?? subcategory.parentCategory,
     })
   );
@@ -91,6 +93,7 @@ const subcategorySections = (dbCategories, products) =>
     category.subcategories.map((subcategory) => ({
       id: subcategory.id,
       name: subcategory.name,
+      image: subcategory.image,
       products: productsInSubcategory(products, subcategory.id),
     }))
   );
@@ -98,7 +101,7 @@ const subcategorySections = (dbCategories, products) =>
 // The chip list for one department: its fixed `categories` (each holding the
 // products of the matching database categories, possibly none), then every
 // other database category in the department, even before it has products.
-// Each entry: { id, name, icon?, previewImages?, products, subcategories,
+// Each entry: { id, name, image?, icon?, previewImages?, products, subcategories,
 // fromAdmin } where `fromAdmin` is true when at least one admin category
 // feeds it.
 export const departmentSections = (department, categories, products) => {
@@ -112,6 +115,7 @@ export const departmentSections = (department, categories, products) => {
       id: section.slug,
       name: section.name,
       icon: section.icon,
+      image: matches.find((c) => c.image)?.image,
       previewImages: section.previewImages || [],
       products: matches.flatMap((c) => productsInCategory(products, c.id)),
       subcategories: subcategorySections(matches, products),
@@ -124,6 +128,9 @@ export const departmentSections = (department, categories, products) => {
     .map((c) => ({
       id: c.id,
       name: c.name,
+      image: c.image,
+      // Shown on the first empty tile while the category has few products.
+      previewImages: c.image ? [resolveImageUrl(c.image)] : [],
       products: productsInCategory(products, c.id),
       subcategories: subcategorySections([c], products),
       fromAdmin: true,
