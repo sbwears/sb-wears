@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import axios from "axios";
-import { resolveImageUrl } from "../utils/imageUrl";
+import ProductGrid, { ProductGridSkeleton } from "../components/shop/ProductGrid";
 import { MdOutlineKeyboardArrowDown } from "react-icons/md";
 
 const FilterSection = ({ title, isOpen, onToggle, children }) => {
@@ -274,12 +274,8 @@ const Filter = ({ productsData, onFilter }) => {
 };
 
 export default function ProductsListing() {
-  const navigate = useNavigate();
-  const handleClick = (productId) => {
-    navigate(`/product/${productId}`);
-  };
-
   const [products, setProducts] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [filteredProducts, setFilteredProducts] = useState([]);
   const location = useLocation();
   const [sortOrder, setSortOrder] = useState("");
@@ -322,6 +318,8 @@ export default function ProductsListing() {
       console.error("Error fetching products:", error);
       setProducts([]);
       setFilteredProducts([]);
+    } finally {
+      setIsLoading(false);
     }
   }, [location.search, sortOrder]);
 
@@ -357,39 +355,13 @@ export default function ProductsListing() {
         </div>
 
         {/* Product Grid */}
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3">
-          {filteredProducts.map((product) => (
-            <div
-              key={product.id}
-              className="mb-6 hover:cursor-pointer"
-              onClick={() => handleClick(product._id)}
-            >
-              <img
-                className="h-80% w-60% object-cover object-center"
-                src={resolveImageUrl(product.images[0])}
-                alt={product.name}
-                />
-              <p
-                className="pt-2 pl-2 text-xs text-gray-900 truncate"
-                // dangerouslySetInnerHTML={{ __html: product.description }}
-                >
-                {product.name}
-              </p>
-              <div className="flex flex-row">
-                <p className="pt-2 pl-2 text-xs text-gray-900 line-through">
-                  ₹ {product.mrp}
-                </p>
-                <p className="pt-2 pl-2 text-xs text-gray-900">
-                  ₹ {product.offerPrice}
-                </p>
-                <p className="pt-2 pl-2 text-xs text-red-400">
-                  {product.discount} % off
-                </p>
-              </div> 
-              <p className="pt-2 pl-2 text-xs text-gray-900">{product.availableSizes?.join(" ")}</p>
-            </div>
-          ))}
-        </div>
+        {isLoading ? (
+          <ProductGridSkeleton count={8} />
+        ) : filteredProducts.length > 0 ? (
+          <ProductGrid products={filteredProducts} />
+        ) : (
+          <p className="py-16 text-center text-gray-500">No products match these filters.</p>
+        )}
       </div>
     </div>
   );

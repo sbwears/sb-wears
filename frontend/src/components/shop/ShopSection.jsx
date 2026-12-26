@@ -16,12 +16,14 @@ export default function ShopSection() {
   const { categories, products, isLoading } = useShopCatalog();
   const [selectedId, setSelectedId] = useState(null);
 
-  // Chips for every department's categories that have products, e.g. Kurthis, Salwars.
+  // Chips for every category the admin has added (e.g. Kurthis, Salwars), plus
+  // any fixed category that has products. A new category gets a chip right
+  // away, before it has products.
   const stockedCategories = useMemo(
     () =>
       DEPARTMENTS.flatMap((department) =>
         departmentSections(department, categories, products)
-      ).filter((section) => section.products.length > 0),
+      ).filter((section) => section.fromAdmin || section.products.length > 0),
     [categories, products]
   );
 
@@ -64,7 +66,7 @@ export default function ShopSection() {
           {isLoading ? (
             <ProductGridSkeleton count={4} />
           ) : products.length > 0 ? (
-            <ProductGrid products={shown} fillRow />
+            <ProductGrid products={shown} fillRow previewImages={selected?.previewImages} />
           ) : (
             <p className="py-10 text-center text-gray-500">Products are coming soon.</p>
           )}

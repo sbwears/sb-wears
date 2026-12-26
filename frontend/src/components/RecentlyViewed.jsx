@@ -1,5 +1,5 @@
 import React from "react";
-import ProductCard from "./ProductCard";
+import ShopProductCard from "./shop/ShopProductCard";
 import ProductList from "./ProductList";
 import {
   clearRecentlyViewed,
@@ -46,7 +46,9 @@ export default function RecentlyViewed({ excludeId, layout = "strip" }) {
       <h2 className="mb-6 text-2xl text-center">Recently Viewed</h2>
       <div className="flex flex-row gap-3 pb-2 overflow-x-auto">
         {items.map((item) => (
-          <ProductCard key={item._id} product={item} className="flex-none w-56" />
+          <div key={item._id} className="flex-none w-44 sm:w-56">
+            <ShopProductCard product={item} />
+          </div>
         ))}
       </div>
     </section>

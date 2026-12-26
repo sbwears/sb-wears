@@ -1,17 +1,11 @@
 import React from "react";
-import ProductCard from "./ProductCard";
+import ProductGrid from "./shop/ProductGrid";
 
-// Responsive grid of product cards. Pass onRemove to show a remove button on each card.
-const ProductList = ({ products = [], onRemove }) => {
+// Grid of shop product cards (wishlist, recently viewed). The heart on each
+// card adds or removes it from the wishlist.
+const ProductList = ({ products = [] }) => {
   if (products.length === 0) return null;
-
-  return (
-    <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-      {products.map((product) => (
-        <ProductCard key={product._id} product={product} onRemove={onRemove} />
-      ))}
-    </div>
-  );
+  return <ProductGrid products={products} />;
 };
 
 export default ProductList;

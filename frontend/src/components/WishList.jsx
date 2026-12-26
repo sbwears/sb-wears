@@ -1,11 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import ProductList from "./ProductList";
-import {
-  getWishlist,
-  removeFromWishlist,
-  useShopStorage,
-} from "../utils/shopStorage";
+import { getWishlist, useShopStorage } from "../utils/shopStorage";
 
 export default function WishList() {
   const items = useShopStorage(getWishlist);
@@ -21,10 +17,7 @@ export default function WishList() {
           </Link>
         </p>
       ) : (
-        <ProductList
-          products={items}
-          onRemove={(product) => removeFromWishlist(product._id)}
-        />
+        <ProductList products={items} />
       )}
     </div>
   );
