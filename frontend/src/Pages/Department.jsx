@@ -27,10 +27,21 @@ export default function Department() {
 
   const sections = departmentSections(department, categories, products);
   const selected = sections.find((s) => s.id === searchParams.get("category")) || null;
-  const visible = selected ? [selected] : sections;
+  const selectedSub =
+    selected?.subcategories.find((s) => s.id === searchParams.get("sub")) || null;
+  // With a subcategory picked, the category panel shows only its products.
+  const visible = selected
+    ? [selectedSub ? { ...selected, products: selectedSub.products } : selected]
+    : sections;
 
   const selectCategory = (categoryId) => {
     setSearchParams(categoryId ? { category: categoryId } : {});
+  };
+
+  const selectSubcategory = (subcategoryId) => {
+    setSearchParams(
+      subcategoryId ? { category: selected.id, sub: subcategoryId } : { category: selected.id }
+    );
   };
 
   let body;
@@ -78,7 +89,7 @@ export default function Department() {
         >
           <SectionHeader
             id={`category-${category.id}`}
-            title={category.name}
+            title={selectedSub ? `${category.name} · ${selectedSub.name}` : category.name}
             subtitle={countLabel(category.products.length)}
             actionLabel={selected ? "All categories" : hasMore ? "View all" : null}
             onAction={() => {
@@ -126,6 +137,18 @@ export default function Department() {
                 categories={sections}
                 selectedId={selected?.id ?? null}
                 onSelect={selectCategory}
+              />
+            </div>
+          )}
+
+          {selected?.subcategories.length > 0 && (
+            <div className="pt-3 mt-3 border-t border-pink-100">
+              <CategoryChips
+                label={`${selected.name} subcategories`}
+                allLabel={`All ${selected.name}`}
+                categories={selected.subcategories}
+                selectedId={selectedSub?.id ?? null}
+                onSelect={selectSubcategory}
               />
             </div>
           )}

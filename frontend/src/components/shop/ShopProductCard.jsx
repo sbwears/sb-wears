@@ -16,7 +16,7 @@ export const CARD_FRAME =
   "flex flex-col h-full min-w-0 p-2 bg-white border border-pink-100 rounded-2xl";
 export const CARD_IMAGE = "relative overflow-hidden rounded-xl aspect-[4/5]";
 
-// Pink product tile used on the home page and department pages.
+// Pink product tile used everywhere products are listed in the shop.
 // "Add to Cart" opens the product page, where a size is chosen before adding.
 export default function ShopProductCard({ product }) {
   const navigate = useNavigate();

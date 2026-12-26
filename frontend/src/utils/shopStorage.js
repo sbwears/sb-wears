@@ -1,5 +1,5 @@
 // Wishlist and recently viewed products, kept in this browser's localStorage.
-// Only a small snapshot of each product is stored, enough to draw a ProductCard.
+// Only a small snapshot of each product is stored, enough to draw a shop product card.
 import { useEffect, useState } from "react";
 
 const WISHLIST_KEY = "sbw_wishlist";

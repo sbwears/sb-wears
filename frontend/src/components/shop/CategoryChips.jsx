@@ -2,13 +2,19 @@ import React from "react";
 
 // Row of small text pills for picking a category; `selectedId` null means
 // "All". Scrolls sideways on phones, centred on wider screens.
-export default function CategoryChips({ categories, selectedId, onSelect }) {
-  const chips = [{ id: null, name: "All" }].concat(categories);
+export default function CategoryChips({
+  categories,
+  selectedId,
+  onSelect,
+  label = "Categories",
+  allLabel = "All",
+}) {
+  const chips = [{ id: null, name: allLabel }].concat(categories);
 
   return (
     <div
       role="group"
-      aria-label="Categories"
+      aria-label={label}
       className="flex gap-2 -mx-1 px-1 overflow-x-auto sm:flex-wrap sm:justify-center"
     >
       {chips.map(({ id, name }) => {
