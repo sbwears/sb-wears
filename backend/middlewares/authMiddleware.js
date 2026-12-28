@@ -29,6 +29,17 @@ const protectAdmin = (req, res, next) =>
     return next();
   });
 
+// For public pages that show admins more: sets req.isAdmin, never rejects.
+const identifyAdmin = async (req, res, next) => {
+  const token = readBearerToken(req);
+  try {
+    req.isAdmin = Boolean(token) && (await verifyToken(token)).role === "admin";
+  } catch {
+    req.isAdmin = false;
+  }
+  return next();
+};
+
 // Signed-in customers only. Handlers must use req.user.userId, never an id from the body.
 const protectCustomer = (req, res, next) =>
   protect(req, res, () => {
@@ -46,5 +57,6 @@ const canAccessUser = (req, userId) =>
 module.exports = protect;
 module.exports.protect = protect;
 module.exports.protectAdmin = protectAdmin;
+module.exports.identifyAdmin = identifyAdmin;
 module.exports.protectCustomer = protectCustomer;
 module.exports.canAccessUser = canAccessUser;

@@ -41,6 +41,12 @@ phone number. Both sessions last 50 days. To turn Google login on:
 Until `GOOGLE_CLIENT_ID` is set, the Google button is hidden and new customers
 can sign up with a phone number.
 
+## Wishlists
+
+Run [sql/2026-12-28_wishlist.sql](sql/2026-12-28_wishlist.sql) once in the Supabase
+SQL editor. Until then wishlists are kept in each customer's browser only; they
+are copied to the database the next time that customer opens the shop.
+
 ## Scripts
 
 | Command | Purpose |

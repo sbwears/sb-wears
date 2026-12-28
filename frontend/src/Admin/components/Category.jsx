@@ -4,6 +4,7 @@ import RichTextEditor from "./RichTextEditor";
 import Modal from "./Modal";
 import axios from "axios";
 import { resolveImageUrl } from "../../utils/imageUrl";
+import { safeHtml } from "../../utils/safeHtml";
 
 export default function Category() {
   const [isModalOpen, setModalOpen] = useState(false);
@@ -279,7 +280,7 @@ export default function Category() {
                 <div className="flex flex-col gap-2 items-center justify-center">
                   <div
                     className="text-sm"
-                    dangerouslySetInnerHTML={{ __html: category?.Description }}
+                    dangerouslySetInnerHTML={safeHtml(category?.Description)}
                   />
                 </div>
                 <div className="flex flex-row items-center justify-center gap-8">

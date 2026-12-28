@@ -8,13 +8,9 @@ import {
   TabsTrigger,
 } from "./../../components/ui/tabs.jsx";
 import { resolveImageUrl } from "../../utils/imageUrl";
+import { safeHtml } from "../../utils/safeHtml";
 
 export default function OccViewProduct({ product }) {
-  // Helper function to render HTML from CKEditor content
-  const renderHTML = (htmlString) => {
-    return { __html: htmlString };
-  };
-
   return (
     <div>
       <div className="flex flex-row gap-2 items-center">
@@ -149,7 +145,7 @@ export default function OccViewProduct({ product }) {
         <TabsContent value="Desc">
           <div
             className="p-5"
-            dangerouslySetInnerHTML={renderHTML(
+            dangerouslySetInnerHTML={safeHtml(
               product?.description ||
                 "<p>The Zarina ensemble is a glamorous 3-piece georgette straight suit set in a luxurious wine hue. A beautiful melange of mirrorwork, sequins, and embroidery on both the kurta and the palazzos is here to put the spotlight on you. Add bling to all your celebrations with the Zarina outfit.</p>"
             )}
@@ -159,7 +155,7 @@ export default function OccViewProduct({ product }) {
         <TabsContent value="AddInfo">
           <div
             className="p-5"
-            dangerouslySetInnerHTML={renderHTML(
+            dangerouslySetInnerHTML={safeHtml(
               product?.additionalInfo ||
                 "<ul>" +
                   "<li>Top Fabric: Georgette</li>" +

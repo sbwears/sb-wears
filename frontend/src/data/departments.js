@@ -6,11 +6,11 @@
 // A department with `comingSoonImages` shows two "Coming soon" tiles while it has
 // no products; put the pictures in frontend/public/coming-soon/.
 //
-// `categories` is the fixed chip list for a department. Each one collects the
-// products of every database category (in that department) whose name matches
-// its `match`. Empty slots in a row of four are plain pink tiles, which show
-// the category's `previewImages` (in frontend/public/coming-soon/) in order. A database
-// category that matches none of them still gets its own chip once it has products.
+// `categories` is the fixed chip list for a department. Each one shows the
+// products of the oldest database category (in that department) whose name
+// matches its `match`. Empty slots in a row of four are plain pink tiles, which show
+// the category's `previewImages` (in frontend/public/coming-soon/) in order. Every
+// other database category gets its own chip as soon as the admin adds it.
 import {
   AllIcon,
   BagIcon,
@@ -108,3 +108,4 @@ export const categoryIcon = (categoryName = "") =>
   CATEGORY_ICONS.find(([pattern]) => pattern.test(categoryName))?.[1] || DressIcon;
 
 export { AllIcon };
+export { DEPARTMENTS as departments };

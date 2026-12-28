@@ -42,9 +42,10 @@ const load = async () => {
     })
   );
 
-  const products = (productRes.data?.products || []).filter(
-    (product) => product.status !== false
-  );
+  // Newest first, so a product the admin just added leads "New in store".
+  const products = (productRes.data?.products || [])
+    .filter((product) => product.status !== false)
+    .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
 
   return { categories, products };
 };
@@ -87,39 +88,38 @@ export const productsInCategory = (products, categoryId) =>
 const productsInSubcategory = (products, subcategoryId) =>
   products.filter((product) => product.subcategory === subcategoryId);
 
-// Subcategory chips for a set of database categories, each with its products.
-const subcategorySections = (dbCategories, products) =>
-  dbCategories.flatMap((category) =>
-    category.subcategories.map((subcategory) => ({
-      id: subcategory.id,
-      name: subcategory.name,
-      image: subcategory.image,
-      products: productsInSubcategory(products, subcategory.id),
-    }))
-  );
+// Subcategory chips for a database category, each with its products.
+const subcategorySections = (category, products) =>
+  category.subcategories.map((subcategory) => ({
+    id: subcategory.id,
+    name: subcategory.name,
+    image: subcategory.image,
+    products: productsInSubcategory(products, subcategory.id),
+  }));
 
 // The chip list for one department: its fixed `categories` (each holding the
-// products of the matching database categories, possibly none), then every
-// other database category in the department, even before it has products.
+// products of the oldest matching database category, possibly none), then every
+// other database category in the department, even before it has products. So
+// each category the admin adds has exactly one chip.
 // Each entry: { id, name, image?, icon?, previewImages?, products, subcategories,
-// fromAdmin } where `fromAdmin` is true when at least one admin category
-// feeds it.
+// fromAdmin } where `fromAdmin` is true when an admin category feeds it.
 export const departmentSections = (department, categories, products) => {
   const dbCategories = categories.filter((c) => c.department === department.slug);
   const claimed = new Set();
 
   const fixed = (department.categories || []).map((section) => {
-    const matches = dbCategories.filter((c) => section.match.test(c.name));
-    matches.forEach((c) => claimed.add(c.id));
+    // The API lists categories oldest first.
+    const match = dbCategories.find((c) => !claimed.has(c.id) && section.match.test(c.name));
+    if (match) claimed.add(match.id);
     return {
       id: section.slug,
       name: section.name,
       icon: section.icon,
-      image: matches.find((c) => c.image)?.image,
+      image: match?.image,
       previewImages: section.previewImages || [],
-      products: matches.flatMap((c) => productsInCategory(products, c.id)),
-      subcategories: subcategorySections(matches, products),
-      fromAdmin: matches.length > 0,
+      products: match ? productsInCategory(products, match.id) : [],
+      subcategories: match ? subcategorySections(match, products) : [],
+      fromAdmin: Boolean(match),
     };
   });
 
@@ -132,7 +132,7 @@ export const departmentSections = (department, categories, products) => {
       // Shown on the first empty tile while the category has few products.
       previewImages: c.image ? [resolveImageUrl(c.image)] : [],
       products: productsInCategory(products, c.id),
-      subcategories: subcategorySections([c], products),
+      subcategories: subcategorySections(c, products),
       fromAdmin: true,
     }));
 

@@ -5,20 +5,22 @@ import WishList from "../components/WishList";
 import RecentlyViewed from "../components/RecentlyViewed";
 import { CiHeart } from "react-icons/ci";
 import { MdHistory } from "react-icons/md";
-import { getWishlist, useShopStorage } from "../utils/shopStorage";
+import { getWishlist, logout, useShopStorage } from "../utils/shopStorage";
 import { CiPower } from "react-icons/ci";
 import { PiSuitcaseSimpleThin } from "react-icons/pi";
 import { VscAccount } from "react-icons/vsc";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
 
 function Profile() {
-  const [activeSection, setActiveSection] = useState("profile");
+  // Kept in the address so other pages can link to a section, e.g. ?section=wishlist
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeSection = searchParams.get("section") || "profile";
   const [count, setCount] = useState(0);
   const wishlistCount = useShopStorage(getWishlist).length;
 
   const handleSectionChange = (section) => {
-    setActiveSection(section);
+    setSearchParams({ section }, { replace: true });
   };
   const navigate = useNavigate()
   const userId = localStorage.getItem("userId");
@@ -73,7 +75,7 @@ function Profile() {
               }
               text="Log Out"
               onClick={() => {
-                localStorage.clear();
+                logout();
                 navigate("/");
               }}
           />

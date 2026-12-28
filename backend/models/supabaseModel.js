@@ -173,6 +173,9 @@ const derivedFields = {
 const privateFields = {
   User: ["otp", "otpExpires", "otpAttempts", "googleId"],
   Admin: ["passwordHash"],
+  // Admins read stock history from its own endpoint.
+  CategoryProduct: ["stockHistory"],
+  OccasionProduct: ["stockHistory"],
 };
 
 const reverseFieldMap = (modelName) =>

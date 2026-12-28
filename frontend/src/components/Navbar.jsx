@@ -1,18 +1,21 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FiShoppingCart } from "react-icons/fi";
-import { IoArrowBack, IoCallOutline, IoClose } from "react-icons/io5";
+import { IoArrowBack, IoCallOutline, IoClose, IoHeartOutline } from "react-icons/io5";
 import { MdAccountCircle } from "react-icons/md";
 import { CiSearch } from "react-icons/ci";
 import axios from "axios";
 import logo from "./Assets/logo.png";
 import Cart from "./Cart";
 import Login from "./Login";
+import SearchBar from "./SearchBar";
+import { isLoggedIn as hasSession, LOGIN_REQUESTED, requestLogin } from "../utils/session";
+import { getWishlist, logout, syncWishlist, useShopStorage } from "../utils/shopStorage";
 
 // Pages that show a back arrow in place of the search button.
 const BACK_ARROW_PATHS = ["/account"];
 
-// Site header. Phones: logo in the left corner with search beside it.
+// Site header. Phones: logo in the left corner with a search bar beside it.
 // Larger screens: search on the left and the logo in the centre.
 // `sticky` keeps it in view while the page scrolls.
 const Navbar = ({ sticky = false }) => {
@@ -21,11 +24,13 @@ const Navbar = ({ sticky = false }) => {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [loginMessage, setLoginMessage] = useState(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [cartCount, setCartCount] = useState(0);
 
-  const isLoggedIn = Boolean(localStorage.getItem("userToken"));
+  const isLoggedIn = hasSession();
+  const wishlistCount = useShopStorage(getWishlist).length;
   const showBackArrow = BACK_ARROW_PATHS.includes(location.pathname);
 
   const updateCartCount = useCallback(async () => {
@@ -45,15 +50,29 @@ const Navbar = ({ sticky = false }) => {
     return () => window.removeEventListener("cartUpdated", updateCartCount);
   }, [updateCartCount]);
 
+  useEffect(syncWishlist, []);
+
   const closeAll = () => {
     setIsCartOpen(false);
     setIsAccountOpen(false);
     setIsLoginOpen(false);
+    setLoginMessage(null);
     setIsSearchOpen(false);
   };
 
   // Close whatever was open when the page changes.
   useEffect(closeAll, [location.pathname, location.search]);
+
+  // Any page can ask for the login window, e.g. when a visitor taps a heart.
+  useEffect(() => {
+    const openLogin = (event) => {
+      closeAll();
+      setLoginMessage(event.detail);
+      setIsLoginOpen(true);
+    };
+    window.addEventListener(LOGIN_REQUESTED, openLogin);
+    return () => window.removeEventListener(LOGIN_REQUESTED, openLogin);
+  }, []);
 
   const toggle = (isOpen, setOpen) => () => {
     closeAll();
@@ -62,7 +81,7 @@ const Navbar = ({ sticky = false }) => {
 
   const goBack = () => {
     const cameFromThisSite =
-      location.key !== "default" ||
+      window.history.state?.idx > 0 ||
       document.referrer.startsWith(window.location.origin);
     // Opened directly (a bookmark or new tab): there is no page to return to.
     if (cameFromThisSite) navigate(-1);
@@ -78,7 +97,7 @@ const Navbar = ({ sticky = false }) => {
     navigate(`/productsList?search=${encodeURIComponent(query)}`);
   };
 
-  const iconButton = "flex items-center p-2 text-black md:p-0";
+  const iconButton = "flex items-center gap-1.5 p-1.5 text-black md:p-0";
 
   return (
     <>
@@ -87,8 +106,8 @@ const Navbar = ({ sticky = false }) => {
           sticky ? "sticky top-0" : "relative"
         }`}
       >
-        <div className="flex items-center py-1 pl-1 pr-2 md:grid md:grid-cols-[1fr_auto_1fr] md:px-14 md:py-6">
-          <div className={showBackArrow ? "" : "order-2 md:order-none"}>
+        <div className="flex items-center gap-1 py-1 pl-1 pr-2 md:gap-0 md:grid md:grid-cols-[1fr_auto_1fr] md:px-14 md:py-6">
+          <div className={showBackArrow ? "" : "hidden md:block"}>
             {showBackArrow ? (
               <button
                 type="button"
@@ -101,32 +120,54 @@ const Navbar = ({ sticky = false }) => {
             ) : (
               <button
                 type="button"
-                className={`${iconButton} gap-1`}
+                className={iconButton}
                 aria-label="Search"
                 aria-expanded={isSearchOpen}
                 onClick={toggle(isSearchOpen, setIsSearchOpen)}
               >
-                <CiSearch className="w-6 h-6 md:w-5 md:h-5" />
-                <span className="hidden font-light tracking-wide md:inline text-tiny">
+                <CiSearch className="w-5 h-5" />
+                <span className="font-light tracking-wide text-tiny">
                   SEARCH
                 </span>
               </button>
             )}
           </div>
 
-          <Link
-            to="/"
-            className={`flex items-center ${showBackArrow ? "" : "order-1 md:order-none"}`}
-          >
-            <img className="mr-1 size-12 md:size-16 md:mr-4" src={logo} alt="" />
-            <span className="font-serif whitespace-nowrap">SB WEARS</span>
+          <Link to="/" className="flex items-center shrink-0" aria-label="SB Wears home">
+            <img className="size-12 md:size-16 md:mr-4" src={logo} alt="" />
+            <span className="hidden font-serif whitespace-nowrap md:inline">SB WEARS</span>
           </Link>
 
-          <div className="relative flex items-center justify-end order-3 ml-auto md:order-none md:ml-0 md:gap-8 text-tiny">
+          <SearchBar
+            className="flex-1 md:hidden"
+            value={search}
+            onChange={setSearch}
+            onSubmit={handleSearch}
+          />
+
+          <div className="relative flex items-center justify-end shrink-0 md:gap-6 lg:gap-8 text-tiny">
             <Link to="/contact" className={iconButton} aria-label="Contact us">
-              <IoCallOutline className="w-6 h-6 md:hidden" />
-              <span className="hidden tracking-wide md:inline">CONTACT US</span>
+              <IoCallOutline className="w-6 h-6" />
+              <span className="hidden tracking-wide lg:inline">CONTACT US</span>
             </Link>
+
+            <button
+              type="button"
+              className={`${iconButton} relative`}
+              aria-label="My wishlist"
+              onClick={() =>
+                isLoggedIn
+                  ? navigate("/account?section=wishlist")
+                  : requestLogin("Please login to see your wishlist")
+              }
+            >
+              <IoHeartOutline className="w-6 h-6" />
+              {wishlistCount > 0 && (
+                <span className="absolute top-0 right-0 md:-top-1 md:-right-2 bg-rose-500 text-white text-[10px] leading-none font-bold px-1 py-0.5 rounded-full">
+                  {wishlistCount}
+                </span>
+              )}
+            </button>
 
             {isLoggedIn ? (
               <button
@@ -145,8 +186,8 @@ const Navbar = ({ sticky = false }) => {
                 aria-label="Login"
                 onClick={toggle(isLoginOpen, setIsLoginOpen)}
               >
-                <MdAccountCircle className="w-6 h-6 md:hidden" />
-                <span className="hidden tracking-wide md:inline">LOGIN</span>
+                <MdAccountCircle className="w-6 h-6" />
+                <span className="hidden tracking-wide lg:inline">LOGIN</span>
               </button>
             )}
 
@@ -180,7 +221,7 @@ const Navbar = ({ sticky = false }) => {
                     type="button"
                     className="px-2 py-1 text-left border rounded-md hover:bg-gray-100"
                     onClick={() => {
-                      localStorage.clear();
+                      logout();
                       window.location.reload();
                     }}
                   >
@@ -195,7 +236,7 @@ const Navbar = ({ sticky = false }) => {
         {isSearchOpen && (
           <form
             onSubmit={handleSearch}
-            className="flex items-center gap-2 px-4 border-t md:px-14"
+            className="items-center hidden gap-2 border-t md:flex md:px-14"
           >
             <CiSearch className="w-5 h-5 shrink-0" />
             <input
@@ -218,7 +259,7 @@ const Navbar = ({ sticky = false }) => {
         )}
       </nav>
 
-      {isLoginOpen && <Login onClose={() => setIsLoginOpen(false)} />}
+      {isLoginOpen && <Login message={loginMessage} onClose={closeAll} />}
 
       <div
         className={`fixed top-0 right-0 h-full w-full max-w-[400px] bg-white shadow-lg z-50 transition-[transform,visibility] ${
