@@ -19,6 +19,7 @@ const bcrypt = require("bcryptjs");
 const { ProductSubcategory } = require('../../models/ProductSubcategory');
 const { uploadImage, deleteImage } = require("../../utils/imageStorage");
 const { supabase } = require("../../models/supabaseModel");
+const { visibleProducts } = require("../../utils/visibility");
 
 // const getUser = async (req, res) => {
 //   const { id } = req.params;
@@ -591,6 +592,9 @@ const getProCategory = async (req, res) => {
     .populate({
         path: "subcategories",
       });
+    ProductCategories.forEach((category) => {
+      category.products = visibleProducts(req, category.products);
+    });
     return res.status(200).json(ProductCategories);
   } catch (error) {
     console.error(error);
@@ -602,7 +606,8 @@ const getHomepageCategories = async (req, res) => {
   try {
     const { data, error } = await supabase
       .from("product_categories")
-      .select("id, name, image");
+      .select("id, name, image")
+      .order("created_at");
 
     if (error) {
       throw error;
@@ -1319,7 +1324,7 @@ const getCategoryProducts = async (req, res) => {
     // Return all the products associated with the category
     return res.status(200).json({
       message: "Products fetched successfully",
-      products: productCategory.products,
+      products: visibleProducts(req, productCategory.products),
     });
   } catch (error) {
     console.error(error);
@@ -1594,7 +1599,7 @@ const AbandonedCart = async (req, res) => {
         );
 
         if (oldCartItems.length > 0) {
-          return { ...user.toObject(), oldCartItems }; // Include full user data + oldCartItems
+          return { ...user.toJSON(), oldCartItems }; // toJSON leaves out login codes
         }
 
         return null;
@@ -1677,9 +1682,16 @@ const AdminChangePassword = async (req, res) => {
 };
 
 const AdminUpdate = async (req, res) => {
-  const { email } = req.query;
-  // The password can only be changed through AdminChangePassword.
-  const { passwordHash, password, _id, ...updatedData } = req.body || {};
+  // Admins can only edit their own account. Other columns, above all the
+  // password hash, are never taken from the request.
+  const { email } = req.user;
+  const updatedData = {};
+  for (const field of ["phone", "address", "socialMedia"]) {
+    if (req.body?.[field] !== undefined) updatedData[field] = req.body[field];
+  }
+  if (Object.keys(updatedData).length === 0) {
+    return res.status(400).json({ error: "No fields provided for update" });
+  }
 
   try {
     const updatedAdmin = await Admin.findOneAndUpdate(

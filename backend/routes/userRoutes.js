@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const multer = require("multer");
+const { rateLimit } = require("express-rate-limit");
 const { 
     reqOTP , verifyOTP, getGoogleConfig, googleLogin, updateUser,AdminDetails,
     getAllProductsFromAllOccasionCategories,
@@ -14,7 +15,8 @@ const {
     getAllContacts,
     updateProductStatus
   } = require("../controllers/User/userController");  
-const { protect, protectAdmin, protectCustomer } = require("../middlewares/authMiddleware");
+const { protect, protectAdmin, protectCustomer, identifyAdmin } = require("../middlewares/authMiddleware");
+const wishlistController = require("../controllers/User/wishlistController");
 const subcategoryController = require("../controllers/Admin/productSubcategory.js");
 
 const {
@@ -30,7 +32,7 @@ const {
     addTitle , getTitle , 
     addOccCategory , getOccCategory ,
     addProCategory , getProCategory,
-     getHomepageCategories,
+    getHomepageCategories,
     addSize , getSize ,
     addColor , getColor ,
     addFabric , getFabric ,
@@ -65,12 +67,29 @@ const {
   }
    = require("../controllers/Admin/adminController"); 
 
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"];
+
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
     fileSize: 10 * 1024 * 1024,
     files: 10,
   },
+  fileFilter: (req, file, done) => {
+    if (IMAGE_TYPES.includes(file.mimetype)) return done(null, true);
+    const error = new Error("Only JPG, PNG, WebP, GIF or AVIF images can be uploaded");
+    error.status = 400;
+    return done(error);
+  },
+});
+
+// Slows down spam. Counted per server instance, so the limit is approximate.
+const contactLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many messages. Please try again later." },
 });
 
 // router.get("/api/users", getUsers);
@@ -91,7 +110,7 @@ router.delete("/occasion/category/:OccCategoryId", protectAdmin, deleteOccCatego
 // routes/category.js
 router.post("/product/category", protectAdmin, upload.any(), addOrUpdateProCategory);
 router.post("/product/category/:id", protectAdmin, upload.any(), addOrUpdateProCategory); // Update endpoint
-router.get("/product/category", getProCategory);
+router.get("/product/category", identifyAdmin, getProCategory);
 router.get("/product/category/homepage", getHomepageCategories);
 router.get("/product/category/single/:id", getProCategoryById);
 router.delete("/product/category/:ProCategoryId", protectAdmin, deleteProCategory);
@@ -121,8 +140,8 @@ router.get("/occasion/product", getAllProductsFromAllOccasionCategories);
 
 router.post("/category/product", protectAdmin, upload.any(), addOrUpdateProductInCategory); 
 // router.put("/category/product/:productId", addOrUpdateProductInCategory); 
-router.get("/category/product", getAllProductsFromAllCategories); 
-router.get("/category/product/:id", getProductByID); 
+router.get("/category/product", identifyAdmin, getAllProductsFromAllCategories); 
+router.get("/category/product/:id", identifyAdmin, getProductByID); 
 router.delete("/category/product/:id", protectAdmin, deleteProduct);
 
 router.post("/update/occasion/stock", protectAdmin, updateOccasionStock)
@@ -132,7 +151,7 @@ router.post("/update/category/stock", protectAdmin, updateCategoryStock)
 router.get('/products/stock', protectAdmin, getProductsWithStock);
 
 // Get specific product stock
-router.get('/products/:productId/stock', getProductStock);
+router.get('/products/:productId/stock', protectAdmin, getProductStock);
 
 // Update stock
 router.post('/products/:productId/stock', protectAdmin, updateStock);
@@ -152,6 +171,10 @@ router.get("/getAllusers", protectAdmin, getAllUsers)
 
 router.post("/cart/add", protectCustomer, AddToCart)
 router.post("/cart/remove", protectCustomer, RemoveFromCart)
+
+router.get("/wishlist", protectCustomer, wishlistController.getWishlist)
+router.post("/wishlist", protectCustomer, wishlistController.addToWishlist)
+router.delete("/wishlist/:productId", protectCustomer, wishlistController.removeFromWishlist)
 router.get("/cart/abandoned", protectAdmin, AbandonedCart)
 
 router.post("/login", AdminLogin)
@@ -162,7 +185,7 @@ router.post("/details", protectAdmin, AdminDetails)
 // router.get("titles/category/:categoryId" , getCategoryProducts)
 // router.get("/occasion/category/:categoryId" , getOccCategoryProducts)
 
-router.get("/category/:categoryId" , getCategoryProducts)
+router.get("/category/:categoryId" , identifyAdmin, getCategoryProducts)
 router.get("/occasion/category/:categoryId" , getOccCategoryProducts)
 
 //subcategory
@@ -173,7 +196,7 @@ router.put("/subcategory/:id", protectAdmin, upload.any(),  subcategoryControlle
 router.delete("/subcategory/:id", protectAdmin, subcategoryController.deleteSubcategory);
 
 //contactus
-router.post("/contactus" , createContactUs)
+router.post("/contactus" , contactLimiter, createContactUs)
 router.get("/contactus", protectAdmin, getAllContacts)
 
 // Contact routes

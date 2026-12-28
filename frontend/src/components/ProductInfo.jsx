@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { MdOutlineKeyboardArrowDown } from "react-icons/md";
 import { resolveImageUrl } from "../utils/imageUrl";
+import { safeHtml } from "../utils/safeHtml";
 const FilterSection = ({ title, isOpen, onToggle, children }) => {
   return (
     <div className="border-b border-gray-200">
@@ -50,7 +51,7 @@ function ProductInfo({product}) {
       > 
 <div
   className="space-y-2 text-xs"
-  dangerouslySetInnerHTML={{ __html: product?.description }}
+  dangerouslySetInnerHTML={safeHtml(product?.description)}
 />
 
       </FilterSection>
@@ -70,7 +71,7 @@ function ProductInfo({product}) {
       >
       <div
         className="space-y-2 text-xs"
-        dangerouslySetInnerHTML={{ __html: product?.additionalInfo }}
+        dangerouslySetInnerHTML={safeHtml(product?.additionalInfo)}
       />
 
       </FilterSection>

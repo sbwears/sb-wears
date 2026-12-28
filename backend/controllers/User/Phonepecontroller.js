@@ -134,10 +134,11 @@ class Transaction {
       let data = await transactionModel.findById(id);
       if (!data) return res.status(400).json({ error: "Data not found" });
       data.status = "Completed";
-      data.save();
+      await data.save();
       return res.status(200).json({ success: "Successfully Completed" });
     } catch (error) {
-      console.log(error);
+      console.error("Payment update failed:", error);
+      return res.status(500).json({ error: "Could not update the payment" });
     }
   }
 
@@ -177,7 +178,8 @@ class Transaction {
       let data = await transactionModel.find({}).sort({ _id: -1 });
       return res.status(200).json({ success: data });
     } catch (error) {
-      console.log(error)
+      console.error("Error fetching payments:", error);
+      return res.status(500).json({ error: "Could not load payments" });
     }
   }
 

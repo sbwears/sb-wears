@@ -5,7 +5,6 @@ const fs = require("fs");
 const connectDB = require("./config/db");
 const userRoutes = require("./routes/userRoutes"); 
 const phonepay = require('./routes/PhonepeRoutes');
-const cors = require('cors')
 const { errorHandler } = require("./utils/errorHandler"); 
 
 const orderRoutes = require('./routes/orderRoutes');
@@ -14,7 +13,12 @@ dotenv.config();
 
 const app = express();
 
-app.use(cors());  
+app.disable("x-powered-by");
+// One proxy (Vercel) sits in front of the API; needed to see the visitor's address.
+app.set("trust proxy", 1);
+
+// No CORS headers: the shop calls the API on its own domain, so browsers keep
+// other websites from reading it.
 
 app.use(express.json());  
 // app.use(express.static("Public"));

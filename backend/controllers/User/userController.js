@@ -12,6 +12,18 @@ const { Admin, toPublicAdmin } = require("../../models/adminModel");
 const { signToken } = require("../../utils/jwt");
 const { googleClientId, verifyGoogleToken } = require("../../utils/googleAuth");
 const { deleteImage } = require("../../utils/imageStorage");
+const { isVisible, visibleProducts } = require("../../utils/visibility");
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const GENDERS = ["Male", "Female", "Other"];
+const SHIPPING_FIELDS = [
+  "firstName", "lastName", "addressL1", "addressL2", "company",
+  "phoneNumber", "city", "postalCode", "country", "province",
+];
+const MAX_CART_QUANTITY = 100;
+
+const isText = (value, maxLength) =>
+  typeof value === "string" && value.length <= maxLength;
 
 const CUSTOMER_SESSION = "50d";
 
@@ -153,6 +165,20 @@ const updateUser = async (req, res) => {
     const { userId } = req.user;
     const updatedData = req.body;
 
+    const { firstName, lastName, email, gender, shippingDetails } = updatedData;
+    const isValid =
+      (!firstName || isText(firstName, 100)) &&
+      (!lastName || isText(lastName, 100)) &&
+      (!email || (isText(email, 254) && EMAIL.test(email))) &&
+      (!gender || GENDERS.includes(gender)) &&
+      (!shippingDetails ||
+        SHIPPING_FIELDS.every(
+          (field) => shippingDetails[field] == null || isText(shippingDetails[field], 200)
+        ));
+    if (!isValid) {
+      return res.status(400).json({ message: "Please check your details and try again" });
+    }
+
     // Partial update logic
     const updateObject = {};
     
@@ -172,7 +198,11 @@ const updateUser = async (req, res) => {
 
     // Shipping address
     if (updatedData.shippingDetails) {
-      updateObject.shippingDetails = updatedData.shippingDetails;
+      updateObject.shippingDetails = Object.fromEntries(
+        SHIPPING_FIELDS.filter((field) => shippingDetails[field] != null).map(
+          (field) => [field, shippingDetails[field]]
+        )
+      );
     }
 
     const updatedUser = await User.findByIdAndUpdate(
@@ -192,8 +222,7 @@ const updateUser = async (req, res) => {
   } catch (error) {
     console.error("Error updating user:", error);
     return res.status(500).json({ 
-      message: "Error updating user details", 
-      error: error.message 
+      message: "Error updating user details"
     });
   }
 };
@@ -253,7 +282,7 @@ const getAllProductsFromAllOccasionCategories = async (req, res) => {
 const getAllProductsFromAllCategories = async (req, res) => {
   try {
     // Find all products from CategoryProduct model
-    const products = await categoryProduct.find()
+    const products = visibleProducts(req, await categoryProduct.find());
 
     return res.status(200).json({
       message: products.length > 0 ? "All products fetched successfully" : "No products available",
@@ -277,7 +306,7 @@ const getProductByID = async (req, res) => {
 
     const product = await categoryProduct.findById(id);
 
-    if (!product) {
+    if (!product || !isVisible(req, product)) {
       return res.status(404).json({ message: "Product not found" });
     }
 
@@ -288,7 +317,7 @@ const getProductByID = async (req, res) => {
 
   } catch (error) {
     console.error(error);
-    return res.status(500).json({ error: "Error fetching product", message: error.message });
+    return res.status(500).json({ error: "Error fetching product" });
   }
 };
 
@@ -332,7 +361,7 @@ const getOccasionWithCategoriesAndProducts = async (req, res) => {
     res.status(200).json(occasion);
 
   } catch (error) {
-    res.status(500).json({ message: "Error fetching data", error: error.message });
+    res.status(500).json({ message: "Error fetching data" });
   }
 };
 
@@ -340,7 +369,7 @@ const AddToCart = async (req, res) => {
   const { userId } = req.user;
   const { productId, size, quantity = 1 } = req.body;
 
-  if (!productId || !Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
+  if (!productId || !Number.isInteger(quantity) || quantity < 1 || quantity > MAX_CART_QUANTITY) {
     return res.status(400).json({ error: "Invalid product or quantity" });
   }
 
@@ -348,7 +377,7 @@ const AddToCart = async (req, res) => {
     const user = await User.findById(userId);
     const product = await categoryProduct.findById(productId); 
 
-    if (!user || !product) {
+    if (!user || !product || product.status === false) {
       return res.status(404).json({ error: "User or Product not found" });
     }
 
@@ -363,7 +392,10 @@ const AddToCart = async (req, res) => {
     );
 
     if (existingProduct) {
-      existingProduct.quantity += quantity;
+      existingProduct.quantity = Math.min(
+        existingProduct.quantity + quantity,
+        MAX_CART_QUANTITY
+      );
     } else {
       user.cart.push({
         productId,
@@ -426,6 +458,15 @@ const createContactUs = async (req, res) => {
     const { name, email, phone, message } = req.body;
     if (![name, email, message].every((value) => typeof value === "string" && value.trim())) {
       return res.status(400).json({ error: "Name, email and message are required" });
+    }
+    if (
+      !isText(name, 100) ||
+      !isText(email, 254) ||
+      !EMAIL.test(email.trim()) ||
+      !isText(phone ?? "", 20) ||
+      !isText(message, 5000)
+    ) {
+      return res.status(400).json({ error: "Please check your details and try again" });
     }
     const contact = new ContactUs({ name, email, phone, message });
     await contact.save();

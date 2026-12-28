@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import ProductInfo from "../components/ProductInfo";
 import { useParams } from "react-router-dom";
 import axios from "axios";
+import { safeHtml } from "../utils/safeHtml";
 import { resolveImageUrl } from "../utils/imageUrl";
 import { FaHeart, FaRegHeart } from "react-icons/fa";
 import AlsoLike from "../components/AlsoLike";
@@ -166,7 +167,7 @@ export default function ProductPage() {
             </h1>
             <p
               className="mb-4"
-              dangerouslySetInnerHTML={{ __html: product.description }}
+              dangerouslySetInnerHTML={safeHtml(product.description)}
             ></p>
 
             <div className="flex items-center mb-4">

@@ -175,7 +175,8 @@ export default function OccProduct() {
             </div>
             {filteredProducts.map((product, index) => (
               <div
-                className="flex flex-row justify-between border-b p-2"
+              className="grid grid-cols-[0.7fr_2fr_1fr_1fr_0.8fr_0.7fr_1fr] items-center gap-4 ..."  
+              //className="flex flex-row justify-between border-b p-2"
                 key={product._id}
               >
                 <div className="flex flex-col gap-2 items-center justify-center">

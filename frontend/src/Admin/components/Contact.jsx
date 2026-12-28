@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import RichTextEditor from "./RichTextEditor";
 import axios from "axios";
+import { safeHtml } from "../../utils/safeHtml";
 
 export default function Contact() {
   const [address, setAddress] = useState("");
@@ -224,7 +225,7 @@ export default function Contact() {
                   <span className="font-black mr-2 block mb-1">Address:</span>
                   <div 
                     className="text-gray-700"
-                    dangerouslySetInnerHTML={{ __html: existingContact.address }} 
+                    dangerouslySetInnerHTML={safeHtml(existingContact.address)} 
                   />
                 </div>
                 <div>

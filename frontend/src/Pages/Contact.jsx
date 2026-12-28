@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import axios from "axios";
+import { safeHtml } from "../utils/safeHtml";
 
 export default function Contact() {
   const [existingContact, setExistingContact] = useState(null);
@@ -76,7 +77,7 @@ export default function Contact() {
         <p className="mb-7 font-semibold">Address</p>
         {/* <p className="mb-7">NEAR VINAYAKA THETRE, 2ND FLOOR, NO.27,179/2</p> */}
         <p className="mb-7"
-          dangerouslySetInnerHTML={{ __html: existingContact?.address }} 
+          dangerouslySetInnerHTML={safeHtml(existingContact?.address)} 
         ></p>
 
         <p className="mb-7">

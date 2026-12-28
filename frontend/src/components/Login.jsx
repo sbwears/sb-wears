@@ -13,7 +13,8 @@ const startSession = ({ token, user }) => {
   window.location.reload();
 };
 
-function Login({ onClose }) {
+// `message` optionally says why the customer is being asked to log in.
+function Login({ onClose, message }) {
   const [mobileNumber, setMobileNumber] = useState("");
   const [otp, setOtp] = useState(["", "", "", ""]);
   const [isLoading, setIsLoading] = useState(false);
@@ -135,7 +136,7 @@ function Login({ onClose }) {
           <div className="text-center mb-8">
             <h2 className="text-3xl font-bold text-gray-900 mb-2">Welcome</h2>
             <p className="text-gray-600">
-              Enter your mobile number to continue
+              {message || "Enter your mobile number to continue"}
             </p>
           </div>
 

@@ -128,7 +128,7 @@ export default function Stock() {
                     className="text-center border-b hover:bg-gray-50"
                   >
                     <td className="px-4 py-5 border-b border-gray-300">
-                      {product._id.substring(18, 24)}
+                      {product._id.substring(0, 6)}
                     </td>
                     <td className="p-2 border-b border-gray-300">
                       {product.name}
