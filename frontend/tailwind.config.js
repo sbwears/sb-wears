@@ -24,6 +24,11 @@ module.exports = {
   			sans: [
   				'Montserrat',
   				'sans-serif'
+  			],
+  			display: [
+  				'"Playfair Display"',
+  				'Georgia',
+  				'serif'
   			]
   		},
   		fontSize: {
@@ -88,6 +93,14 @@ module.exports = {
   			sm: 'calc(var(--radius) - 4px)'
   		},
   		keyframes: {
+  			twinkle: {
+  				'0%, 100%': { opacity: '1', transform: 'scale(1)' },
+  				'50%': { opacity: '0.35', transform: 'scale(0.7)' }
+  			},
+  			sway: {
+  				'0%, 100%': { transform: 'rotate(0deg)' },
+  				'50%': { transform: 'rotate(4deg)' }
+  			},
   			'accordion-down': {
   				from: {
   					height: '0'
@@ -106,6 +119,8 @@ module.exports = {
   			}
   		},
   		animation: {
+  			twinkle: 'twinkle 2.4s ease-in-out infinite',
+  			sway: 'sway 7s ease-in-out infinite',
   			'accordion-down': 'accordion-down 0.2s ease-out',
   			'accordion-up': 'accordion-up 0.2s ease-out'
   		}
