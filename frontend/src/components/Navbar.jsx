@@ -106,7 +106,7 @@ const Navbar = ({ sticky = false }) => {
           sticky ? "sticky top-0" : "relative"
         }`}
       >
-        <div className="flex items-center gap-1 py-1 pl-1 pr-2 md:gap-0 md:grid md:grid-cols-[1fr_auto_1fr] md:px-14 md:py-6">
+        <div className="flex items-center gap-1 py-1 pl-1 pr-2 md:gap-0 md:grid md:grid-cols-[1fr_auto_1fr] md:px-14 md:py-2">
           <div className={showBackArrow ? "" : "hidden md:block"}>
             {showBackArrow ? (
               <button
