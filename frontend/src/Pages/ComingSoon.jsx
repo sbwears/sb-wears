@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { Link } from "react-router-dom";
 import logo from "../components/Assets/logo.png";
 
 // Shown on every storefront page while the shop is closed (see siteMode.js).
@@ -24,6 +25,7 @@ export default function ComingSoon() {
         <span className="mx-2">|</span>
         <a href="mailto:care@sbwears.in" className="hover:underline">care@sbwears.in</a>
       </p>
+      <Link to="/privacy" className="mt-4 text-xs hover:underline">Privacy Policy</Link>
     </main>
   );
 }

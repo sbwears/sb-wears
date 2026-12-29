@@ -21,6 +21,7 @@ import Dashboard from "./Admin/Pages/Dashboard.jsx";
 import SubCategory from "./Pages/SubCategory.jsx";
 import PaymentSuccess from "./Pages/PaymentSuccess.jsx";
 import Department from "./Pages/Department.jsx";
+import PrivacyPolicy from "./Pages/PrivacyPolicy.jsx";
 import ComingSoon from "./Pages/ComingSoon.jsx";
 import { COMING_SOON, OPEN_PATHS } from "./siteMode";
 
@@ -60,6 +61,7 @@ function App() {
         <Routes>
           <Route path="/" element={<><Home /> <Footer /> </>} />
           <Route path="/contact" element={<><Contact /> <Footer /> </>} />
+          <Route path="/privacy" element={<>{!COMING_SOON && <Navbar />}<PrivacyPolicy /> <Footer /> </>} />
           <Route path="/productsList" element={<><ProductsListing /> <Footer /> </>} />
           <Route path="/subcategory" element={<><SubCategory /> <Footer /> </>} />
           <Route path="/shop/:department" element={<><Navbar /><Department /> <Footer /> </>} />

@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import {
   FaFacebook,
   FaTwitter,
@@ -77,6 +78,11 @@ const Footer = () => {
                 <button className="text-darkblush text-xs">
                   Return Policy
                 </button>
+              </li>
+              <li>
+                <Link to="/privacy" className="text-darkblush text-xs hover:underline">
+                  Privacy Policy
+                </Link>
               </li>
             </ul>
           </div>
