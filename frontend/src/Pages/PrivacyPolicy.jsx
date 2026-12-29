@@ -1,36 +1,13 @@
-import React, { useEffect } from "react";
+import React from "react";
+import PolicyPage, { EmailLink, List, PhoneLink, Section } from "../components/PolicyPage";
 
 // Keep this in step with what the shop really collects. Change the date below
 // whenever the text changes.
 const LAST_UPDATED = "29 December 2026";
-const EMAIL = "care@sbwears.in";
-
-const Section = ({ title, children }) => (
-  <section className="mt-8">
-    <h2 className="font-serif text-xl text-gray-900">{title}</h2>
-    <div className="mt-3 space-y-3">{children}</div>
-  </section>
-);
-
-const List = ({ children }) => <ul className="pl-5 space-y-2 list-disc">{children}</ul>;
-
-const EmailLink = () => (
-  <a href={`mailto:${EMAIL}`} className="underline text-darkblush">{EMAIL}</a>
-);
 
 export default function PrivacyPolicy() {
-  useEffect(() => {
-    const previousTitle = document.title;
-    document.title = "Privacy Policy | SB Wears";
-    return () => {
-      document.title = previousTitle;
-    };
-  }, []);
-
   return (
-    <main className="max-w-3xl px-5 py-10 mx-auto text-sm leading-relaxed text-gray-700 sm:py-14">
-      <h1 className="font-serif text-3xl text-gray-900">Privacy Policy</h1>
-      <p className="mt-2 text-xs text-gray-500">Last updated: {LAST_UPDATED}</p>
+    <PolicyPage title="Privacy Policy" lastUpdated={LAST_UPDATED}>
       <p className="mt-6">
         This policy explains what information SB Wears ("we", "us") collects when you use
         sbwears.com, why we need it and the choices you have.
@@ -138,10 +115,10 @@ export default function PrivacyPolicy() {
       <Section title="Contact us">
         <p>
           For privacy questions or complaints, email <EmailLink /> or call{" "}
-          <a href="tel:+919899990772" className="underline text-darkblush">+91 98999 90772</a>,
+          <PhoneLink />,
           Monday to Saturday, 10 am to 6 pm.
         </p>
       </Section>
-    </main>
+    </PolicyPage>
   );
 }

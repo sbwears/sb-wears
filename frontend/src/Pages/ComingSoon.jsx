@@ -25,7 +25,11 @@ export default function ComingSoon() {
         <span className="mx-2">|</span>
         <a href="mailto:care@sbwears.in" className="hover:underline">care@sbwears.in</a>
       </p>
-      <Link to="/privacy" className="mt-4 text-xs hover:underline">Privacy Policy</Link>
+      <p className="mt-4 text-xs">
+        <Link to="/terms" className="hover:underline">Terms and Conditions</Link>
+        <span className="mx-2">|</span>
+        <Link to="/privacy" className="hover:underline">Privacy Policy</Link>
+      </p>
     </main>
   );
 }

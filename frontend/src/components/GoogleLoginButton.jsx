@@ -23,7 +23,8 @@ const loadGoogleScript = () => {
 
 // Google's own "Continue with Google" button. Shows nothing until the server
 // has a GOOGLE_CLIENT_ID. Calls onCredential with the token Google returns.
-export default function GoogleLoginButton({ onCredential }) {
+// While `disabled` the button is faded and pressing it calls onDisabledClick.
+export default function GoogleLoginButton({ onCredential, disabled = false, onDisabledClick }) {
   const containerRef = useRef(null);
   const onCredentialRef = useRef(onCredential);
   const [status, setStatus] = useState("loading");
@@ -83,7 +84,21 @@ export default function GoogleLoginButton({ onCredential }) {
       <p className="mb-3 text-sm text-center text-gray-600">
         New here? Create your account with Google
       </p>
-      <div ref={containerRef} className="flex justify-center min-h-[44px]" />
+      <div className="relative">
+        {/* Google draws the button in its own frame, so it cannot be disabled
+            directly: `inert` blocks the keyboard and the cover catches taps. */}
+        <div
+          ref={containerRef}
+          inert={disabled ? "" : undefined}
+          className={`flex justify-center min-h-[44px] ${disabled ? "opacity-50" : ""}`}
+        />
+        {disabled && (
+          <div
+            className="absolute inset-0 cursor-not-allowed"
+            onClick={onDisabledClick}
+          />
+        )}
+      </div>
       {status === "error" && (
         <p className="text-sm text-center text-red-600" role="alert">
           Google login is unavailable right now. Please try again later.

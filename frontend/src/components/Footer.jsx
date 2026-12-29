@@ -65,9 +65,9 @@ const Footer = () => {
                 <button className="text-darkblush text-xs ">About us</button>
               </li>
               <li>
-                <button className="text-darkblush text-xs ">
+                <Link to="/terms" className="text-darkblush text-xs hover:underline">
                   Terms & Conditions
-                </button>
+                </Link>
               </li>
               <li>
                 <button className="text-darkblush text-xs">

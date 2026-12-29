@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import ReactDOM from "react-dom";
+import { Link } from "react-router-dom";
 import axios from "axios";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -20,6 +21,10 @@ function Login({ onClose, message }) {
   const [isLoading, setIsLoading] = useState(false);
   const [countdown, setCountdown] = useState(0);
   const [showOtpSection, setShowOtpSection] = useState(false);
+  // Asked on every login; neither login method works until it is ticked.
+  const [hasAgreed, setHasAgreed] = useState(false);
+  const [showAgreeHint, setShowAgreeHint] = useState(false);
+  const canRequestOtp = hasAgreed && !isLoading && mobileNumber.length === 10;
 
   useEffect(() => {
     let timer;
@@ -46,6 +51,7 @@ function Login({ onClose, message }) {
   };
 
   const handleRequestOtp = async () => {
+    if (!hasAgreed) return;
     if (mobileNumber.length !== 10) {
       toast.error("Please enter a valid 10-digit mobile number");
       return;
@@ -97,6 +103,7 @@ function Login({ onClose, message }) {
   };
 
   const handleGoogleLogin = async (credential) => {
+    if (!hasAgreed) return;
     setIsLoading(true);
     try {
       const response = await axios.post("/api/users/auth/google", { credential });
@@ -154,13 +161,42 @@ function Login({ onClose, message }) {
             </div>
 
             {!showOtpSection && (
+              <div>
+                <label className="flex items-start gap-3 text-sm text-gray-600 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={hasAgreed}
+                    onChange={(e) => {
+                      setHasAgreed(e.target.checked);
+                      setShowAgreeHint(false);
+                    }}
+                    className="w-5 h-5 cursor-pointer shrink-0 accent-black"
+                  />
+                  <span>
+                    By continuing, I agree to the{" "}
+                    <Link to="/terms" target="_blank" className="font-medium text-black underline">
+                      Terms and Conditions
+                    </Link>{" "}
+                    and{" "}
+                    <Link to="/privacy" target="_blank" className="font-medium text-black underline">
+                      Privacy Policy
+                    </Link>
+                  </span>
+                </label>
+                {showAgreeHint && (
+                  <p className="mt-2 text-sm text-red-600" role="alert">
+                    Please tick the box to continue
+                  </p>
+                )}
+              </div>
+            )}
+
+            {!showOtpSection && (
               <button
                 onClick={handleRequestOtp}
-                disabled={isLoading || mobileNumber.length !== 10}
+                disabled={!canRequestOtp}
                 className={`w-full py-3 px-4 bg-black text-white rounded-lg font-medium hover:bg-gray-800 transition-colors ${
-                  isLoading || mobileNumber.length !== 10
-                    ? "opacity-70 cursor-not-allowed"
-                    : ""
+                  canRequestOtp ? "" : "opacity-50 cursor-not-allowed"
                 }`}
               >
                 {isLoading ? "Sending OTP..." : "Get OTP"}
@@ -215,11 +251,13 @@ function Login({ onClose, message }) {
               </div>
             )}
 
-            {!showOtpSection && <GoogleLoginButton onCredential={handleGoogleLogin} />}
-
-            <p className="text-xs text-gray-500 text-center mt-6">
-              By continuing, you agree to our Terms and Privacy Policy
-            </p>
+            {!showOtpSection && (
+              <GoogleLoginButton
+                onCredential={handleGoogleLogin}
+                disabled={!hasAgreed}
+                onDisabledClick={() => setShowAgreeHint(true)}
+              />
+            )}
           </div>
         </div>
       </div>
