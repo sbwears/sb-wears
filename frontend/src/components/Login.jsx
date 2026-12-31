@@ -21,9 +21,8 @@ function Login({ onClose, message }) {
   const [isLoading, setIsLoading] = useState(false);
   const [countdown, setCountdown] = useState(0);
   const [showOtpSection, setShowOtpSection] = useState(false);
-  // Asked on every login; neither login method works until it is ticked.
+  // Asked on every phone login; Get OTP stays off until it is ticked.
   const [hasAgreed, setHasAgreed] = useState(false);
-  const [showAgreeHint, setShowAgreeHint] = useState(false);
   const canRequestOtp = hasAgreed && !isLoading && mobileNumber.length === 10;
 
   useEffect(() => {
@@ -103,7 +102,6 @@ function Login({ onClose, message }) {
   };
 
   const handleGoogleLogin = async (credential) => {
-    if (!hasAgreed) return;
     setIsLoading(true);
     try {
       const response = await axios.post("/api/users/auth/google", { credential });
@@ -166,10 +164,7 @@ function Login({ onClose, message }) {
                   <input
                     type="checkbox"
                     checked={hasAgreed}
-                    onChange={(e) => {
-                      setHasAgreed(e.target.checked);
-                      setShowAgreeHint(false);
-                    }}
+                    onChange={(e) => setHasAgreed(e.target.checked)}
                     className="w-5 h-5 cursor-pointer shrink-0 accent-black"
                   />
                   <span>
@@ -183,11 +178,6 @@ function Login({ onClose, message }) {
                     </Link>
                   </span>
                 </label>
-                {showAgreeHint && (
-                  <p className="mt-2 text-sm text-red-600" role="alert">
-                    Please tick the box to continue
-                  </p>
-                )}
               </div>
             )}
 
@@ -252,11 +242,7 @@ function Login({ onClose, message }) {
             )}
 
             {!showOtpSection && (
-              <GoogleLoginButton
-                onCredential={handleGoogleLogin}
-                disabled={!hasAgreed}
-                onDisabledClick={() => setShowAgreeHint(true)}
-              />
+              <GoogleLoginButton onCredential={handleGoogleLogin} />
             )}
           </div>
         </div>
