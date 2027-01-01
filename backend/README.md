@@ -26,20 +26,24 @@ Admin passwords are stored as bcrypt hashes in `admins.password_hash`.
 
 Admins can then change their password from the dashboard (Change Password).
 
-## Google login
+## Customer login
 
-Customers sign in with Google or, if they already have an account, with their
-phone number. Both sessions last 50 days. To turn Google login on:
+Customers log in with their mobile number and a 6-digit OTP. A new number gets an
+account automatically. Sessions last 50 days.
 
-1. Once, run [sql/2026-12-19_google_login.sql](sql/2026-12-19_google_login.sql)
-   in the Supabase SQL editor.
-2. In the Google Cloud console, create an OAuth client of type "Web application".
-   Under "Authorized JavaScript origins" add `https://sbwears.com`, plus
-   `http://localhost` and `http://localhost:3000` for development.
-3. Set its client ID as `GOOGLE_CLIENT_ID`. No client secret is needed.
+## WhatsApp login codes (Gupshup)
 
-Until `GOOGLE_CLIENT_ID` is set, the Google button is hidden and new customers
-can sign up with a phone number.
+Until Gupshup is set up, phone login is a demo: the OTP is shown on screen, so
+anyone can log in with any customer's number. Do not open the shop like this.
+
+1. In Gupshup, create a WhatsApp app and connect the business number.
+2. Create a template of category "Authentication" with a "Copy code" button and
+   wait for it to be approved.
+3. Set `GUPSHUP_API_KEY`, `GUPSHUP_APP_NAME`, `GUPSHUP_SOURCE_NUMBER` and
+   `GUPSHUP_OTP_TEMPLATE_ID`, then restart (or redeploy on Vercel).
+
+Setting only some of them turns the demo off without sending anything; the
+missing names are written to the server log.
 
 ## Wishlists
 

@@ -5,7 +5,6 @@ import axios from "axios";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { IoArrowBack } from "react-icons/io5";
-import GoogleLoginButton from "./GoogleLoginButton";
 
 // Remembers the customer (the token lasts 50 days) and refreshes the page.
 const startSession = ({ token, user }) => {
@@ -14,13 +13,16 @@ const startSession = ({ token, user }) => {
   window.location.reload();
 };
 
+const EMPTY_OTP = Array(6).fill("");
+
 // `message` optionally says why the customer is being asked to log in.
 function Login({ onClose, message }) {
   const [mobileNumber, setMobileNumber] = useState("");
-  const [otp, setOtp] = useState(["", "", "", ""]);
+  const [otp, setOtp] = useState(EMPTY_OTP);
   const [isLoading, setIsLoading] = useState(false);
   const [countdown, setCountdown] = useState(0);
   const [showOtpSection, setShowOtpSection] = useState(false);
+  const [isDemoOtp, setIsDemoOtp] = useState(false);
   // Asked on every phone login; Get OTP stays off until it is ticked.
   const [hasAgreed, setHasAgreed] = useState(false);
   const canRequestOtp = hasAgreed && !isLoading && mobileNumber.length === 10;
@@ -64,9 +66,12 @@ function Login({ onClose, message }) {
           phoneNumber: mobileNumber,
         }
       );
-      toast.success(`Your OTP ${response.data.otp}`);
+      // The API only returns the code during demo login; otherwise it is on WhatsApp.
+      const { otp: demoOtp, resendAfter } = response.data;
+      toast.success(demoOtp ? `Your OTP ${demoOtp}` : "OTP sent to your WhatsApp");
+      setIsDemoOtp(Boolean(demoOtp));
       setShowOtpSection(true);
-      setCountdown(10);
+      setCountdown(resendAfter);
     } catch (error) {
       console.error("Error : " , error)
       toast.error(error.response?.data?.error || "Failed to send OTP");
@@ -76,8 +81,8 @@ function Login({ onClose, message }) {
   }; 
   const handleVerifyOtp = async () => {
     const enteredOtp = otp.join("");
-    if (enteredOtp.length !== 4) {
-      toast.error("Please enter a 4-digit OTP");
+    if (enteredOtp.length !== EMPTY_OTP.length) {
+      toast.error("Please enter the 6-digit OTP");
       return;
     }
 
@@ -93,22 +98,9 @@ function Login({ onClose, message }) {
       startSession(response.data);
     } catch (error) {
       console.error("Error Login : " , error)
-      toast.error("Invalid OTP. Please try again.");
-      setOtp(["", "", "", ""]);
+      toast.error(error.response?.data?.error || "Invalid OTP. Please try again.");
+      setOtp(EMPTY_OTP);
       document.getElementById("otp-0").focus();
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleGoogleLogin = async (credential) => {
-    setIsLoading(true);
-    try {
-      const response = await axios.post("/api/users/auth/google", { credential });
-      startSession(response.data);
-    } catch (error) {
-      console.error("Google login error:", error);
-      toast.error(error.response?.data?.error || "Google login failed. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -116,7 +108,7 @@ function Login({ onClose, message }) {
 
   const returnToNumber = () => {
     setShowOtpSection(false);
-    setOtp(["", "", "", ""]);
+    setOtp(EMPTY_OTP);
     setCountdown(0);
   };
 
@@ -196,10 +188,10 @@ function Login({ onClose, message }) {
             {showOtpSection && (
               <div className="animate-fade-in">
                 <p className="text-gray-600 mb-4 text-center">
-                  OTP sent to +91 {mobileNumber}
+                  {isDemoOtp ? "OTP for" : "OTP sent on WhatsApp to"} +91 {mobileNumber}
                 </p>
 
-                <div className="flex justify-between space-x-3 mb-6">
+                <div className="flex justify-between gap-2 mb-6">
                   {otp.map((digit, index) => (
                     <input
                       key={index}
@@ -207,7 +199,7 @@ function Login({ onClose, message }) {
                       type="tel"
                       value={digit}
                       onChange={(e) => handleOtpChange(index, e.target.value)}
-                      className="w-16 h-16 text-2xl text-center border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-600 focus:border-transparent"
+                      className="flex-1 w-full min-w-0 h-14 text-2xl text-center border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-600 focus:border-transparent"
                       maxLength={1}
                     />
                   ))}
@@ -239,10 +231,6 @@ function Login({ onClose, message }) {
                   )}
                 </div>
               </div>
-            )}
-
-            {!showOtpSection && (
-              <GoogleLoginButton onCredential={handleGoogleLogin} />
             )}
           </div>
         </div>

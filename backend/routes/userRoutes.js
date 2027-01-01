@@ -3,7 +3,7 @@ const router = express.Router();
 const multer = require("multer");
 const { rateLimit } = require("express-rate-limit");
 const { 
-    reqOTP , verifyOTP, getGoogleConfig, googleLogin, updateUser,AdminDetails,
+    reqOTP , verifyOTP, updateUser,AdminDetails,
     getAllProductsFromAllOccasionCategories,
     getOccasionWithCategoriesAndProducts ,
     getAllProductsFromAllCategories, 
@@ -92,6 +92,16 @@ const contactLimiter = rateLimit({
   message: { error: "Too many messages. Please try again later." },
 });
 
+// Every OTP costs a WhatsApp message, and guesses must be slow. Also per instance.
+const otpLimiter = (limit) =>
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: "Too many attempts. Please try again in 15 minutes." },
+  });
+
 // router.get("/api/users", getUsers);
 // router.post("/api/users", signupUser);
 
@@ -159,10 +169,8 @@ router.post('/products/:productId/stock', protectAdmin, updateStock);
 // Get stock history
 router.get('/products/:productId/stock-history', protectAdmin, getStockHistory);
 
-router.post("/auth/request-otp" , reqOTP)
-router.post("/auth/verify-otp" , verifyOTP)
-router.get("/auth/google", getGoogleConfig)
-router.post("/auth/google", googleLogin)
+router.post("/auth/request-otp", otpLimiter(10), reqOTP)
+router.post("/auth/verify-otp", otpLimiter(30), verifyOTP)
 router.post("/user/update", protectCustomer, updateUser)
 
 router.get("/user/:id", protect, getUser)

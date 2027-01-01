@@ -1,3 +1,4 @@
+const { createHmac, randomInt, timingSafeEqual } = require("crypto");
 const 
 {  
   Title ,  
@@ -9,8 +10,10 @@ const
 } = require("../../models/userModel");   
 
 const { Admin, toPublicAdmin } = require("../../models/adminModel");
+const { supabase } = require("../../models/supabaseModel");
+const { requireEnv } = require("../../config/env");
 const { signToken } = require("../../utils/jwt");
-const { googleClientId, verifyGoogleToken } = require("../../utils/googleAuth");
+const { isDemoLogin, sendWhatsappOtp } = require("../../utils/whatsappOtp");
 const { deleteImage } = require("../../utils/imageStorage");
 const { isVisible, visibleProducts } = require("../../utils/visibility");
 
@@ -30,132 +33,139 @@ const CUSTOMER_SESSION = "50d";
 const signCustomerToken = (user) =>
   signToken({ userId: user._id }, CUSTOMER_SESSION);
 
-const generateOTP = () => {
-  return Math.floor(1000 + Math.random() * 9000).toString(); // Generates 4-digit OTP
+const OTP_LIFETIME_MS = 5 * 60 * 1000;
+const MAX_OTP_ATTEMPTS = 5;
+const PHONE_NUMBER = /^\d{10}$/;
+const OTP = /^\d{6}$/;
+
+// Seconds before another code can be requested for the same number.
+const resendDelay = () => (isDemoLogin() ? 10 : 30);
+
+const generateOTP = () => randomInt(100000, 1000000).toString();
+
+// Only this hash is stored, so the database never holds a usable code.
+const hashOTP = (phoneNumber, otp) =>
+  createHmac("sha256", requireEnv("JWT_SECRET"))
+    .update(`otp:${phoneNumber}:${otp}`)
+    .digest("hex");
+
+const isSameHash = (left, right) =>
+  typeof left === "string" &&
+  left.length === right.length &&
+  timingSafeEqual(Buffer.from(left), Buffer.from(right));
+
+// Counts a guess before it is checked. False when the limit is reached, or when
+// another guess was counted at the same moment.
+const countOTPAttempt = async (user) => {
+  const attempts = user.otpAttempts || 0;
+  if (attempts >= MAX_OTP_ATTEMPTS) return false;
+
+  const { data, error } = await supabase
+    .from("users")
+    .update({ otp_attempts: attempts + 1 })
+    .eq("id", user._id)
+    .eq("otp_attempts", attempts)
+    .select("id");
+  if (error) throw error;
+  return data.length === 1;
 };
 
 const reqOTP = async (req, res) => {
   const { phoneNumber } = req.body;
-  if (!phoneNumber) return res.status(400).json({ error: "Phone number is required" });
+  if (typeof phoneNumber !== "string" || !PHONE_NUMBER.test(phoneNumber)) {
+    return res.status(400).json({ error: "Please enter a valid 10-digit mobile number" });
+  }
 
   try {
     let user = await User.findOne({ phoneNumber });
 
-    if (!user) {
-      // New accounts are created with Google, once that has been set up.
-      if (googleClientId()) {
-        return res.status(404).json({
-          error: "No account uses this number. New here? Continue with Google.",
-        });
-      }
-      user = new User({ phoneNumber });
+    // A new number gets an account.
+    if (!user) user = new User({ phoneNumber });
+
+    const isDemo = isDemoLogin();
+    const resendAfter = resendDelay();
+    const sentAt = user.otpExpires
+      ? new Date(user.otpExpires).getTime() - OTP_LIFETIME_MS
+      : 0;
+    if (!isDemo && Date.now() - sentAt < resendAfter * 1000) {
+      return res.status(429).json({
+        error: `Please wait ${resendAfter} seconds before asking for another OTP`,
+      });
     }
 
     const otp = generateOTP();
-    user.otp = otp;
-    user.otpExpires = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes expiry
-    
-    // In production, you would send this OTP via SMS service like Twilio
-    console.log(`OTP for ${phoneNumber}: ${otp}`); // Remove in production
-    
+    if (!isDemo) {
+      try {
+        await sendWhatsappOtp(phoneNumber, otp);
+      } catch (error) {
+        console.error("WhatsApp OTP not sent:", error.message);
+        return res.status(502).json({
+          error: "We couldn't send the OTP. Please try again in a moment.",
+        });
+      }
+    }
+
+    user.otp = hashOTP(phoneNumber, otp);
+    user.otpExpires = new Date(Date.now() + OTP_LIFETIME_MS);
+    user.otpAttempts = 0;
     await user.save();
 
-    res.status(200).json({ 
-      message: "OTP sent successfully", 
-      otp: otp // Remove this in production, only for testing
+    return res.status(200).json({
+      message: "OTP sent successfully",
+      resendAfter,
+      // Demo login only: the code is shown on screen because nothing is sent.
+      ...(isDemo && { otp }),
     });
   } catch (error) {
     console.error("Error in OTP request:", error);
-    res.status(500).json({ error: "Server error" });
+    return res.status(500).json({ error: "Server error" });
   }
 };
 
 const verifyOTP = async (req, res) => {
   const { phoneNumber, otp } = req.body;
-  if (!phoneNumber || !otp) {
+  if (
+    typeof phoneNumber !== "string" ||
+    typeof otp !== "string" ||
+    !PHONE_NUMBER.test(phoneNumber) ||
+    !OTP.test(otp)
+  ) {
     return res.status(400).json({ error: "Phone number and OTP are required" });
   }
 
   try {
-    const user = await User.findOne({ 
+    const user = await User.findOne({
       phoneNumber,
       otpExpires: { $gt: Date.now() } // Check if OTP is not expired
     });
 
-    if (!user) {
+    if (!user || !user.otp) {
       return res.status(400).json({ error: "Invalid OTP or OTP expired" });
     }
 
-    if (user.otp !== otp) {
-      return res.status(400).json({ error: "Invalid OTP" });
+    if (!(await countOTPAttempt(user))) {
+      return res.status(429).json({ error: "Too many attempts. Please request a new OTP." });
+    }
+
+    if (!isSameHash(user.otp, hashOTP(phoneNumber, otp))) {
+      return res.status(400).json({ error: "Invalid OTP. Please try again." });
     }
 
     const token = await signCustomerToken(user);
 
-    // Instead of setting to undefined, set to empty/null values
+    // Each code works once.
     user.otp = null;
     user.otpExpires = null;
+    user.otpAttempts = 0;
     await user.save();
 
-    res.status(200).json({ 
-      message: "Login successful", 
+    return res.status(200).json({
+      message: "Login successful",
       token,
-      user 
+      user
     });
   } catch (error) {
     console.error("Error in OTP verification:", error);
-    res.status(500).json({ error: "Server error" });
-  }
-};
-
-// The client id is public; the login window needs it to show Google's button.
-const getGoogleConfig = (req, res) =>
-  res.status(200).json({ clientId: googleClientId() || null });
-
-const findOrCreateGoogleUser = async (profile) => {
-  const googleId = profile.sub;
-  const existing = await User.findOne({ googleId });
-  if (existing) return existing;
-
-  try {
-    // Not matched to phone accounts by email: emails typed into a profile are
-    // unverified, so that would let someone else claim this login.
-    return await User.create({
-      googleId,
-      email: profile.email_verified ? profile.email : null,
-      firstName: profile.given_name || profile.name || null,
-      lastName: profile.family_name || null,
-    });
-  } catch (error) {
-    // Two sign-ups at once: the other one created the account.
-    const created = await User.findOne({ googleId });
-    if (created) return created;
-    throw error;
-  }
-};
-
-const googleLogin = async (req, res) => {
-  if (!googleClientId()) {
-    return res.status(503).json({ error: "Google login is not set up yet" });
-  }
-
-  let profile;
-  try {
-    profile = await verifyGoogleToken(req.body?.credential);
-  } catch (error) {
-    console.error("Google login rejected:", error.message);
-    return res.status(401).json({ error: "Google login failed. Please try again." });
-  }
-
-  try {
-    const user = await findOrCreateGoogleUser(profile);
-    return res.status(200).json({
-      message: "Login successful",
-      token: await signCustomerToken(user),
-      user,
-    });
-  } catch (error) {
-    console.error("Error in Google login:", error);
     return res.status(500).json({ error: "Server error" });
   }
 };
@@ -522,7 +532,7 @@ const updateProductStatus = async (req, res) => {
 module.exports = 
 { 
   createContactUs,getAllContacts,
-  reqOTP , verifyOTP, getGoogleConfig, googleLogin, updateUser, AdminDetails,
+  reqOTP , verifyOTP, updateUser, AdminDetails,
   getAllProductsFromAllOccasionCategories,
   getOccasionWithCategoriesAndProducts , 
   getAllProductsFromAllCategories, 

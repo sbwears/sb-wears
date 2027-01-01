@@ -3,7 +3,7 @@ import PolicyPage, { EmailLink, List, PhoneLink, Section } from "../components/P
 
 // Keep this in step with what the shop really collects. Change the date below
 // whenever the text changes.
-const LAST_UPDATED = "29 December 2026";
+const LAST_UPDATED = "1 January 2027";
 
 export default function PrivacyPolicy() {
   return (
@@ -15,34 +15,13 @@ export default function PrivacyPolicy() {
 
       <Section title="Information we collect">
         <List>
-          <li><strong>Account:</strong> your mobile number, or your Google account details if you continue with Google.</li>
+          <li><strong>Account:</strong> your mobile number.</li>
           <li><strong>Profile:</strong> your name, email address, date of birth, gender and shipping address, if you add them.</li>
           <li><strong>Orders:</strong> the products you buy, your delivery name, phone number and address, and the payment amount, reference and status.</li>
           <li><strong>Shopping activity:</strong> the products in your cart and wishlist.</li>
           <li><strong>Messages:</strong> the name, email address, phone number and message you send through our contact form.</li>
           <li><strong>Technical information:</strong> details your browser sends to any website, such as your IP address, which we use to keep the site secure and prevent spam.</li>
         </List>
-      </Section>
-
-      <Section title="Signing in with Google">
-        <p>
-          If you choose "Continue with Google", Google shares your name, email address and a
-          unique account ID with us. We use them only to create your account and log you in.
-          We never see your Google password, and we cannot read your Gmail, contacts or files.
-        </p>
-        <p>
-          We do not sell information received from Google or use it for advertising. You can
-          remove our access at any time in your{" "}
-          <a
-            href="https://myaccount.google.com/connections"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline text-darkblush"
-          >
-            Google Account settings
-          </a>
-          .
-        </p>
       </Section>
 
       <Section title="How we use your information">
@@ -67,7 +46,7 @@ export default function PrivacyPolicy() {
         <List>
           <li>PhonePe, to process payments.</li>
           <li>Delivery partners, to bring your order to you.</li>
-          <li>Google, if you sign in with it.</li>
+          <li>Gupshup and WhatsApp, to send your login code.</li>
           <li>The companies that host our website and database (Vercel and Supabase).</li>
           <li>Authorities, when the law requires it.</li>
         </List>
@@ -78,8 +57,8 @@ export default function PrivacyPolicy() {
         <p>
           We use your browser's storage to keep you logged in and to remember your wishlist
           and recently viewed products. Logging out clears your login and recently viewed
-          products. Some fonts and images, and the Google sign-in button, load from other
-          companies' servers, which receive your IP address when they do.
+          products. Some fonts and images load from other companies' servers, which
+          receive your IP address when they do.
         </p>
       </Section>
 
